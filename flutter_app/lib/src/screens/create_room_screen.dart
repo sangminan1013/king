@@ -59,8 +59,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.strings;
-    final canCreate = groupController.text.trim().isNotEmpty &&
-        topicController.text.trim().isNotEmpty;
+    final titleMissing = groupController.text.trim().isEmpty;
+    final topicMissing = topicController.text.trim().isEmpty;
+    final canCreate = !titleMissing && !topicMissing;
+    final busy = widget.controller.isRoomBusy;
 
     return RoyalScaffold(
       title: l.convene,
@@ -180,10 +182,24 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
             ),
           ),
           const SizedBox(height: 23),
+          if (!canCreate) ...[
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                [
+                  if (titleMissing) l.roomTitleRequired,
+                  if (topicMissing) l.roomTopicRequired,
+                ].join("\n"),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           RoyalButton(
             label: widget.controller.isRoomBusy ? l.creating : l.convene,
             icon: Icons.workspace_premium_outlined,
-            onPressed: canCreate && !widget.controller.isRoomBusy
+            onPressed: canCreate && !busy
                 ? () async {
                     widget.controller.updateGroupName(groupController.text);
                     widget.controller.updateTopic(topicController.text);

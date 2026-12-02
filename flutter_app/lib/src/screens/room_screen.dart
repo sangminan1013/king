@@ -163,10 +163,22 @@ class _RoomScreenState extends State<RoomScreen> {
                   const SizedBox(height: 5),
                   PrivacyNote(l.petitionLocked),
                   const SizedBox(height: 18),
+                  if (!controller.hasMinimumOpinionLength) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l.invalidOpinion,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   RoyalButton(
                     label: controller.isRoomBusy ? l.sealing : l.submitPetition,
                     icon: Icons.edit_note,
-                    onPressed: controller.opinion.trim().length >= 10 &&
+                    onPressed: controller.hasMinimumOpinionLength &&
                             !controller.isRoomBusy
                         ? controller.submitOpinion
                         : null,

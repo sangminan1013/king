@@ -59,7 +59,8 @@ void main() {
 
     await openApp();
     expect(find.text("A Court of Wisdom"), findsOneWidget);
-    await tester.tap(find.byTooltip("Settings"));
+    expect(find.byIcon(Icons.language), findsOneWidget);
+    await tester.tap(find.byTooltip("Language"));
     await tester.pumpAndSettle();
     expect(find.text("Language"), findsOneWidget);
     await tester.tap(find.text("한국어 (Korean)"));
@@ -76,7 +77,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await openApp();
     expect(find.text("지혜가 모이는 어전"), findsOneWidget);
-    await tester.tap(find.byTooltip("환경설정"));
+    await tester.tap(find.byTooltip("언어"));
     await tester.pumpAndSettle();
     await tester.tap(find.text("English"));
     await tester.pumpAndSettle();

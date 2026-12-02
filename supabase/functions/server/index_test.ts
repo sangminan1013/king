@@ -206,6 +206,23 @@ Deno.test('unknown king is rejected before room creation', async () => {
   })
 })
 
+Deno.test('room creation rejects a blank title or topic', async () => {
+  await fixture({}, async (state) => {
+    for (const [groupName, topic, code] of [
+      ['  ', '안', 'ROOM_TITLE_REQUIRED'],
+      ['제', '  ', 'ROOM_TOPIC_REQUIRED'],
+    ]) {
+      const response = await app.request('/server/rooms', {
+        method: 'POST', headers: { Authorization: 'Bearer a', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ groupName, topic, memberLimit: 2 }),
+      })
+      assert(response.status === 422)
+      assert((await response.json()).error.code === code)
+    }
+    assert(state.writes === 0)
+  })
+})
+
 Deno.test('finalize is owner-only and idempotent, returning confirmation time', async () => {
   await fixture({ stored: true }, async (state, request) => {
     assert((await request('finalize', 'POST', 'b')).status === 403)

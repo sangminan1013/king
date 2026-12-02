@@ -106,12 +106,26 @@ void main() {
     final controller = KingController(api: api);
     await controller.openRoom('room');
     await show(tester, CreateRoomScreen(controller: controller));
-    await tester.scrollUntilVisible(
-        find.widgetWithText(RoyalButton, '어전 개설'), 200,
+    final create = find.widgetWithText(RoyalButton, '어전 개설');
+    await tester.enterText(find.byType(TextField).first, '  ');
+    await tester.enterText(find.byType(TextField).last, '  ');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.scrollUntilVisible(create, 200,
         scrollable: find.byType(Scrollable).first);
-    await tester.drag(find.byType(ListView), const Offset(0, -150));
+    final errors = find.text('이름을 입력해 주세요.\n안건을 입력해 주세요.');
+    expect(errors, findsOneWidget);
+    expect(tester.widget<RoyalButton>(create).onPressed, isNull);
+    expect(find.byType(RoomScreen), findsNothing);
+
+    await tester.fling(find.byType(ListView), const Offset(0, 650), 3500);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(RoyalButton, '어전 개설'));
+    await tester.enterText(find.byType(TextField).first, '제');
+    await tester.enterText(find.byType(TextField).last, ' 안 ');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.scrollUntilVisible(create, 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(errors, findsNothing);
+    await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.byType(RoomScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -136,11 +150,21 @@ void main() {
     final controller = KingController(api: api);
     await controller.openRoom('room');
     await show(tester, RoomScreen(controller: controller));
-    await tester.enterText(
-        find.byType(TextField), '모두의 조건을 고려할 수 있는 충분히 긴 의견입니다.');
-    await tester.pump();
+    await tester.enterText(find.byType(TextField), ' 123456789 ');
+    FocusManager.instance.primaryFocus?.unfocus();
     await tester.scrollUntilVisible(find.text('상소문 올리기'), 180,
         scrollable: find.byType(Scrollable).first);
+    final submit = find.widgetWithText(RoyalButton, '상소문 올리기');
+    final minimumHint = find.text('상소문을 10자 이상 입력해 주세요.');
+    expect(minimumHint, findsOneWidget);
+    expect(tester.widget<RoyalButton>(submit).onPressed, isNull);
+
+    await tester.enterText(find.byType(TextField), ' 1234567890 ');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(submit);
+    expect(minimumHint, findsNothing);
+    expect(tester.widget<RoyalButton>(submit).onPressed, isNotNull);
     await tester.tap(find.text('상소문 올리기'));
     await tester.pumpAndSettle();
     expect(find.byType(WaitingScreen), findsOneWidget);
