@@ -381,7 +381,7 @@ class KingLocalizationsKo extends KingLocalizations {
   String get verdictExists => '이미 평결이 내려진 어전에는 상소문을 추가할 수 없습니다.';
 
   @override
-  String get invalidOpinion => '상소문을 10자 이상 입력해 주세요.';
+  String get invalidOpinion => '상소문을 10자 이상 300자 이하로 입력해 주세요.';
 
   @override
   String get alreadySubmitted => '이 어전에는 이미 상소문을 올렸습니다.';
@@ -469,4 +469,11 @@ class KingLocalizationsKo extends KingLocalizations {
 
   @override
   String get inviteCaseNotice => '4자리 코드는 대소문자 구분 없이 입력할 수 있어요.';
+
+  @override
+  String get requestTimeout =>
+      '응답이 늦어지고 있어요. 저장되었을 수 있으니 현황을 확인한 뒤 다시 시도해 주세요.';
+
+  @override
+  String get verdictInProgress => '다른 참여자가 평결을 생성하고 있어요. 잠시 후 제출 현황을 확인해 주세요.';
 }

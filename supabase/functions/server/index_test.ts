@@ -19,12 +19,13 @@ const verdict = {
 
 async function fixture(
   options: { members?: string[]; authors?: string[]; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality },
-  run: (state: { aiCalls: number; writes: number }, request: (path?: string, method?: string, user?: string) => Promise<Response>) => Promise<void>,
+  run: (state: { aiCalls: number; writes: number }, request: (path?: string, method?: string, user?: string, content?: string) => Promise<Response>) => Promise<void>,
 ) {
   const members = options.members ?? ['a', 'b']
   const authors = options.authors ?? ['a', 'b']
   let stored = options.stored ?? false
   let finalized = options.closed ?? false
+  let leaseToken: string | null = null
   const state = { aiCalls: 0, writes: 0 }
   const originalFetch = globalThis.fetch
   const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
@@ -55,6 +56,33 @@ async function fixture(
       return json({ id, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} })
     }
     const table = url.pathname.split('/').at(-1)
+    if (table === 'submit_room_opinion') {
+      state.writes++
+      return json('SAVED')
+    }
+    if (table === 'claim_verdict_generation') {
+      const payload = await req.json()
+      if (stored || leaseToken) return json(false)
+      leaseToken = payload.claim_token
+      return json(true)
+    }
+    if (table === 'release_verdict_generation') {
+      const payload = await req.json()
+      if (leaseToken !== payload.claim_token) return json(false)
+      leaseToken = null
+      return json(true)
+    }
+    if (table === 'complete_verdict_generation') {
+      const payload = await req.json()
+      if (leaseToken !== payload.claim_token) return json(false)
+      const saved = payload.verdict_data
+      assert(saved.selected_participant === 1 && saved.selected_opinion === '정규화된 의견')
+      assert(saved.fit_score === 75 && saved.pipeline_run_id === 'run-1')
+      state.writes++
+      stored = true
+      leaseToken = null
+      return json(true)
+    }
     if (req.method !== 'GET') {
       state.writes++
       if (table === 'rooms' && req.method === 'PATCH') {
@@ -89,10 +117,10 @@ async function fixture(
     if (table === 'verdicts') return json(stored ? [verdict] : [])
     throw new Error(`Unexpected request: ${req.method} ${url}`)
   }
-  const request = async (path = 'verdict', method = 'POST', user = 'a') => await app.request(
+  const request = async (path = 'verdict', method = 'POST', user = 'a', content = '이것은 제출하려는 충분히 긴 의견입니다.') => await app.request(
     `/server/rooms/room-1${path ? '/' + path : ''}`,
     { method, headers: { Authorization: `Bearer ${user}`, 'Content-Type': 'application/json' },
-      ...(method === 'POST' ? { body: JSON.stringify({ content: '이것은 제출하려는 충분히 긴 의견입니다.' }) } : {}),
+      ...(method === 'POST' ? { body: JSON.stringify({ content }) } : {}),
     },
   )
   try { await run(state, request) } finally { globalThis.fetch = originalFetch }
@@ -221,5 +249,32 @@ Deno.test('cannot finalize without a verdict', async () => {
   await fixture({}, async (state, request) => {
     assert((await request('finalize')).status === 409)
     assert(state.writes === 0)
+  })
+})
+
+Deno.test('simultaneous participants run one pipeline and later requests reuse its result', async () => {
+  await fixture({}, async (state, request) => {
+    const responses = await Promise.all([request(), request()])
+    assert(responses.every((r) => r.status === 200 || r.status === 409))
+    assert(state.aiCalls === 3, 'Duplicate AI pipeline')
+    assert((await request()).status === 200)
+    assert(state.aiCalls === 3)
+  })
+})
+
+Deno.test('failed generation releases its lease so a later attempt succeeds', async () => {
+  const options = { badPreprocessing: true }
+  await fixture(options, async (_state, request) => {
+    assert((await request()).status === 502)
+    options.badPreprocessing = false
+    assert((await request()).status === 200)
+  })
+})
+
+Deno.test('Unicode opinion limits match PostgreSQL code-point counting', async () => {
+  await fixture({}, async (state, request) => {
+    assert((await request('opinions', 'POST', 'a', '😀'.repeat(5))).status === 422)
+    assert(state.writes === 0)
+    assert((await request('opinions', 'POST', 'a', '😀'.repeat(10))).status === 201)
   })
 })

@@ -183,7 +183,7 @@
   "roomClosed": "This court is already closed.",
   "roomFull": "This court has reached its member limit.",
   "verdictExists": "The king has already delivered a verdict for this court.",
-  "invalidOpinion": "Enter at least 10 characters in your petition.",
+  "invalidOpinion": "Write a petition between 10 and 300 characters.",
   "alreadySubmitted": "You already submitted a petition to this court.",
   "ownerRequired": "Only the host can confirm the final record.",
   "noVerdict": "Wait for the verdict before confirming the record.",
@@ -212,5 +212,7 @@
   "tyrantPriorities": "Looks for the simplest option the court can act on quickly.",
   "tyrantExample": "Enough fretting. This is what we shall do.",
   "tyrantSituations": "Low-stakes or playful decisions",
-  "inviteCaseNotice": "4-character codes are not case-sensitive."
+  "inviteCaseNotice": "4-character codes are not case-sensitive.",
+  "requestTimeout": "The request timed out. It may have been saved; check the latest status before retrying.",
+  "verdictInProgress": "Another participant is generating the verdict. Check the status again shortly."
 }

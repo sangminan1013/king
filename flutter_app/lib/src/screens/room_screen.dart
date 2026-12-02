@@ -158,6 +158,9 @@ class _RoomScreenState extends State<RoomScreen> {
                     onChanged: controller.updateOpinion,
                     decoration: InputDecoration(
                       hintText: l.petitionHint,
+                      errorText: controller.opinionLength > 300
+                          ? l.invalidOpinion
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -166,8 +169,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   RoyalButton(
                     label: controller.isRoomBusy ? l.sealing : l.submitPetition,
                     icon: Icons.edit_note,
-                    onPressed: controller.opinion.trim().length >= 10 &&
-                            !controller.isRoomBusy
+                    onPressed: controller.validOpinion && !controller.isRoomBusy
                         ? controller.submitOpinion
                         : null,
                   ),
