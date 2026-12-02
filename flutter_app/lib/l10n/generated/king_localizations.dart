@@ -803,7 +803,7 @@ abstract class KingLocalizations {
   /// No description provided for @invalidOpinion.
   ///
   /// In en, this message translates to:
-  /// **'Enter at least 10 characters in your petition.'**
+  /// **'Write a petition between 10 and 300 characters.'**
   String get invalidOpinion;
 
   /// No description provided for @alreadySubmitted.
@@ -979,6 +979,18 @@ abstract class KingLocalizations {
   /// In en, this message translates to:
   /// **'4-character codes are not case-sensitive.'**
   String get inviteCaseNotice;
+
+  /// No description provided for @requestTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The request timed out. It may have been saved; check the latest status before retrying.'**
+  String get requestTimeout;
+
+  /// No description provided for @verdictInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Another participant is generating the verdict. Check the status again shortly.'**
+  String get verdictInProgress;
 }
 
 class _KingLocalizationsDelegate

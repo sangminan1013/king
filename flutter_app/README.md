@@ -172,3 +172,35 @@ deploy the `server` Edge Function including `invite_codes.ts`. The migration
 supports lowercase four-character codes alongside previous formats. Older clients reject four-
 character codes as too short. GitHub updates alone do not apply the migration
 or deploy the function. The public DB has not been modified.
+
+## Request and recovery safety
+
+Room loads and mutations are scoped to the active controller context. Returning
+to a new task or opening another room invalidates old responses, including their
+error and busy-state updates. Opinion writes with a lost acknowledgement are
+reconciled using a room read before the app treats the operation as failed.
+Ordinary HTTP requests have a 30-second deadline, verdict requests 180 seconds;
+a timeout does not undo work already committed by the server. The waiting screen
+can check for a saved result before retrying. Unicode opinion limits count code
+points consistently in Flutter, the Edge Function and PostgreSQL.
+
+Apply `20261202000000_safe_room_recovery.sql` and
+`20261202010000_verdict_generation_lease.sql` and
+`20261202020000_atomic_opinion_submission.sql` before deploying this server.
+Recovery replaces a newly issued guest's old owner seat and transfers the
+opinion's author link without changing its ID, content or timestamp. If the
+recovering user is already a member, both members/opinions remain intact.
+Opinion insertion rechecks membership under the same room row lock, preventing
+a request from an old owner from inserting after recovery. Existing over-capacity rooms are not automatically pruned: do not guess which
+historical members or opinions to delete.
+
+AI generation uses a server-only database lease across Edge Function instances.
+Concurrent requests receive `VERDICT_IN_PROGRESS`; they can check the status
+again to read the saved result. Failures release the lease, and an interrupted
+worker's lease expires after five minutes. Token-fenced completion prevents an
+expired worker from saving a verdict or releasing a newer worker's lease.
+
+Regression checks: `flutter test`, the existing Deno test task, and
+`supabase/tests/user_action_recovery.sql` in a disposable migrated test database.
+The SQL test rolls back its fixtures and checks recovery data preservation,
+lease contention/expiry, stale workers, retries and RPC access permissions.

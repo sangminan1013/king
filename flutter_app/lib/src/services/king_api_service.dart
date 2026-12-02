@@ -1,3 +1,4 @@
+import "dart:async";
 import "../models/invite_code.dart";
 import "dart:convert";
 
@@ -73,6 +74,8 @@ class KingApiService {
     SupabaseClient? supabase,
     http.Client? httpClient,
     FlutterSecureStorage? secureStorage,
+    this.requestTimeout = const Duration(seconds: 30),
+    this.verdictTimeout = const Duration(seconds: 180),
   })  : _supabase = supabase ?? Supabase.instance.client,
         _http = httpClient ?? http.Client(),
         _secureStorage = secureStorage ?? const FlutterSecureStorage();
@@ -80,6 +83,8 @@ class KingApiService {
   final SupabaseClient _supabase;
   final http.Client _http;
   final FlutterSecureStorage _secureStorage;
+  final Duration requestTimeout;
+  final Duration verdictTimeout;
 
   static const roomPageSize = 20;
 
@@ -98,8 +103,11 @@ class KingApiService {
           .eq("room_members.user_id", user.id)
           .order("created_at", ascending: false)
           .order("id", ascending: false)
-          .range(offset, offset + roomPageSize - 1);
+          .range(offset, offset + roomPageSize - 1)
+          .timeout(requestTimeout);
       return rows.map((row) => RoomListEntry.fromJson(row, user.id)).toList();
+    } on TimeoutException {
+      throw const KingApiException("ui:requestTimeout");
     } on AuthException {
       throw const KingApiException("ui:sessionExpired");
     } on PostgrestException {
@@ -181,8 +189,16 @@ class KingApiService {
       });
     if (body != null) request.body = jsonEncode(body);
 
-    final streamed = await _http.send(request);
-    final response = await http.Response.fromStream(streamed);
+    final http.Response response;
+    try {
+      response = await (() async {
+        final streamed = await _http.send(request);
+        return await http.Response.fromStream(streamed);
+      })()
+          .timeout(path.endsWith("/verdict") ? verdictTimeout : requestTimeout);
+    } on TimeoutException {
+      throw const KingApiException("ui:requestTimeout");
+    }
     final decoded = response.body.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;

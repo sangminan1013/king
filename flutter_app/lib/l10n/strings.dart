@@ -56,6 +56,8 @@ extension CourtStrings on KingLocalizations {
 
   String errorMessage(String value) => switch (value) {
         "ui:sessionExpired" => sessionExpired,
+        "ui:requestTimeout" => requestTimeout,
+        "server:VERDICT_IN_PROGRESS" => verdictInProgress,
         "ui:historyError" => historyError,
         "ui:historyNetwork" => historyNetwork,
         "ui:serverError" => serverError,

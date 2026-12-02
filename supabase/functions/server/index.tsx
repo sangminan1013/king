@@ -56,7 +56,7 @@ const jsonError = (
 ) => c.json({ error: { code, message } }, status)
 
 const cleanText = (value: unknown, maxLength: number) =>
-  typeof value === 'string' ? value.trim().slice(0, maxLength) : ''
+  typeof value === 'string' ? Array.from(value.trim()).slice(0, maxLength).join('') : ''
 
 const createOwnerToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
@@ -498,20 +498,28 @@ app.post(`${basePath}/rooms/:roomId/opinions`, async (c) => {
   }
 
   const body = await c.req.json().catch(() => ({}))
-  const content = cleanText(body.content, 300)
-  if (content.length < 10) {
-    return jsonError(c, 422, 'INVALID_OPINION', '의견을 10자 이상 입력해 주세요.')
+  const content = typeof body.content === 'string' ? body.content.trim() : ''
+  if (Array.from(content).length < 10 || Array.from(content).length > 300) {
+    return jsonError(c, 422, 'INVALID_OPINION', '의견을 10자 이상 300자 이하로 입력해 주세요.')
   }
 
-  const { error } = await adminClient().from('opinions').insert({
-    room_id: roomId,
-    author_id: auth.userId,
-    content,
+  const { data: outcome, error } = await adminClient().rpc('submit_room_opinion', {
+    target_room_id: roomId, submitting_user_id: auth.userId, opinion_content: content,
   })
-  if (error?.code === '23505') {
-    return jsonError(c, 409, 'ALREADY_SUBMITTED', '이 회의에는 이미 의견을 제출했습니다.')
-  }
   if (error) throw error
+  const failures = {
+    ROOM_NOT_FOUND: [404, '회의가 존재하지 않습니다.'],
+    NOT_A_MEMBER: [403, '이 회의에 참여한 게스트만 접근할 수 있습니다.'],
+    ROOM_CLOSED: [409, '이미 종료된 회의입니다.'],
+    VERDICT_EXISTS: [409, '이미 평결이 생성된 회의에는 의견을 추가할 수 없습니다.'],
+    INVALID_OPINION: [422, '의견을 10자 이상 300자 이하로 입력해 주세요.'],
+    ALREADY_SUBMITTED: [409, '이 회의에는 이미 의견을 제출했습니다.'],
+  } as const
+  if (typeof outcome === 'string' && outcome in failures) {
+    const [status, message] = failures[outcome as keyof typeof failures]
+    return jsonError(c, status, outcome, message)
+  }
+  if (outcome !== 'SAVED') throw new Error('Invalid opinion submission response')
   return c.json(await roomResponse(room, auth.userId), 201)
 })
 
@@ -555,9 +563,21 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
   if (!existing.data) {
     const opinions = submittedOpinions.map((opinion) => ({ id: opinion.id, content: opinion.content }))
 
+    const claimToken = crypto.randomUUID()
+    const claim = await admin.rpc('claim_verdict_generation', {
+      target_room_id: roomId, claim_token: claimToken,
+    })
+    if (claim.error) throw claim.error
+    if (!claim.data) {
+      const latest = await admin.from('verdicts').select('room_id').eq('room_id', roomId).maybeSingle()
+      if (latest.error) throw latest.error
+      if (latest.data) return c.json(await roomResponse(room, auth.userId))
+      return jsonError(c, 409, 'VERDICT_IN_PROGRESS', '다른 참여자가 평결을 생성하고 있습니다. 잠시 후 현황을 확인해 주세요.')
+    }
     try {
       const verdict = await createVerdict(room.topic, opinions, roomId, personalityForRoom(room.king_personality))
-      const { error } = await admin.from('verdicts').insert({
+      const { data: completed, error } = await admin.rpc('complete_verdict_generation', {
+        target_room_id: roomId, claim_token: claimToken, verdict_data: {
         room_id: roomId,
         title: verdict.title,
         summary: verdict.summary,
@@ -568,8 +588,9 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
         selected_participant: verdict.selectedParticipant,
         selected_opinion: verdict.selectedOpinion,
         prompt_version: verdictPromptVersion,
-      })
-      if (error && error.code !== '23505') throw error
+      } })
+      if (error) throw error
+      if (!completed) throw new Error('Verdict generation lease expired')
     } catch (error) {
       console.error('Verdict generation failed', error instanceof Error ? error.message : error)
       return jsonError(
@@ -578,6 +599,14 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
         'VERDICT_FAILED',
         'AI 평결을 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.',
       )
+    } finally {
+      // Token matching prevents an expired worker from clearing a newer lease.
+      try {
+        const released = await admin.rpc('release_verdict_generation', {
+          target_room_id: roomId, claim_token: claimToken,
+        })
+        if (released.error) console.error('Lease cleanup failed', released.error.message)
+      } catch (error) { console.error('Lease cleanup failed', String(error)) }
     }
   }
   return c.json(await roomResponse(room, auth.userId))

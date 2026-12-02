@@ -421,7 +421,8 @@ class KingLocalizationsEn extends KingLocalizations {
       'The king has already delivered a verdict for this court.';
 
   @override
-  String get invalidOpinion => 'Enter at least 10 characters in your petition.';
+  String get invalidOpinion =>
+      'Write a petition between 10 and 300 characters.';
 
   @override
   String get alreadySubmitted =>
@@ -517,4 +518,12 @@ class KingLocalizationsEn extends KingLocalizations {
 
   @override
   String get inviteCaseNotice => '4-character codes are not case-sensitive.';
+
+  @override
+  String get requestTimeout =>
+      'The request timed out. It may have been saved; check the latest status before retrying.';
+
+  @override
+  String get verdictInProgress =>
+      'Another participant is generating the verdict. Check the status again shortly.';
 }
