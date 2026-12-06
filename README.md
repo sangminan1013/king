@@ -34,26 +34,9 @@
 
 KING은 **전처리 LLM → Decision Model → 설명 LLM** 순서로 평결을 만듭니다. 의견을 정리하고, 후보를 비교하고, 결과를 설명하는 역할을 나누어 각 참여자의 선호와 제약을 결정에 반영할 수 있도록 설계했습니다.
 
-```mermaid
-flowchart LR
-    Input["안건과 참여자별 의견"]
-    Prep["① 전처리 LLM<br/>선호·제약 정리"]
-    Decide["② Decision Model<br/>같은 기준으로 비교하고<br/>기존 의견 한 건 선택"]
-    Explain["③ 설명 LLM<br/>선택과 근거를 풀어 씀"]
-    Output["평결<br/>제목 · 요약 · 근거 · 적합도"]
+![KING 아키텍처. 전처리 LLM이 선호와 제약을 정리하고, Decision Model이 기존 의견 하나를 고르며, 설명 LLM이 이유를 설명합니다. 아래 패널은 소수의 식이 제약도 후보 비교에 남기는 예시입니다.](docs/figures/king-decision-architecture.svg)
 
-    Input --> Prep
-    Prep -->|"정리된 참여자별 의견"| Decide
-    Decide -->|"선택한 의견·비교 근거·적합도"| Explain
-    Explain --> Output
-
-    classDef llm fill:#e9efff,stroke:#6376ab,color:#17254c;
-    classDef choice fill:#ffefc8,stroke:#aa7929,color:#3f2910;
-    classDef data fill:#e9f2ec,stroke:#5c836e,color:#163628;
-    class Prep,Explain llm;
-    class Decide choice;
-    class Input,Output data;
-```
+*Figure 1. KING의 집단 의사결정 아키텍처. (a) 의견 정리, 후보 선택, 결과 설명의 3단계와 서버의 형식 검증. (b) 점심 메뉴를 고를 때 한 사람의 식이 제약을 선호·예산과 함께 고려하는 예시.*
 
 | 단계 | 역할 |
 | --- | --- |

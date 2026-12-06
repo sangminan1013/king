@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="556" viewBox="0 0 1280 556" role="img" aria-labelledby="title desc">
+  <title id="title">KING group decision architecture</title>
+  <desc id="desc">Panel A shows the three-stage pipeline. A preprocessing LLM preserves each participant's preferences and constraints. A decision model compares and selects one existing opinion. The server checks the response and an explanation LLM explains the choice. Panel B shows a minority food restriction being retained alongside other inputs in an illustrative lunch discussion.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 9 8" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1L8 4L1 7" fill="none" stroke="#69788B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: Arial, 'DejaVu Sans', sans-serif; fill: #17263A; }
+      .panel { font-size: 27px; font-weight: 700; }
+      .subtitle { font-size: 17px; fill: #4B5A6E; }
+      .role { font-size: 13px; font-weight: 700; letter-spacing: 1.05px; }
+      .name { font-size: 23px; font-weight: 700; }
+      .body { font-size: 17px; fill: #34445A; }
+      .note { font-size: 15px; fill: #4B5A6E; }
+      .step-blue { fill: #145172; }
+      .step-gold { fill: #855210; }
+      .step-green { fill: #1B644D; }
+      .connector { fill: none; stroke: #69788B; stroke-width: 1.5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect x="0.5" y="0.5" width="1279" height="555" rx="11" fill="#FFFFFF" stroke="#D8E0E8"/>
+  <text x="40" y="49" class="panel">a</text>
+  <text x="72" y="49" class="panel">Group decision pipeline</text>
+
+  <g fill="#F6F8FA" stroke="#C8D4DF">
+    <rect x="40" y="75" width="175" height="165" rx="6"/>
+    <rect x="1068" y="75" width="172" height="165" rx="6"/>
+  </g>
+  <rect x="247" y="75" width="229" height="165" rx="6" fill="#EFF6FB" stroke="#8AADC2"/>
+  <rect x="507" y="75" width="269" height="165" rx="6" fill="#FFF5E1" stroke="#BC8C45"/>
+  <rect x="807" y="75" width="231" height="165" rx="6" fill="#EDF7F1" stroke="#8AB7A2"/>
+
+  <path d="M220 158H242" class="connector"/>
+  <path d="M481 158H502" class="connector"/>
+  <path d="M781 158H802" class="connector"/>
+  <path d="M1043 158H1063" class="connector"/>
+
+  <g>
+    <text x="57" y="106" class="role" fill="#4B5A6E">INPUT</text>
+    <text x="57" y="141" class="name">Group input</text>
+    <text x="57" y="173" class="body">Meeting topic</text>
+    <text x="57" y="197" class="body">One opinion per</text>
+    <text x="57" y="221" class="body">participant</text>
+  </g>
+  <g>
+    <text x="265" y="106" class="role step-blue">01  PREPROCESS</text>
+    <text x="265" y="141" class="name">LLM</text>
+    <text x="265" y="173" class="body">Normalize each opinion.</text>
+    <text x="265" y="197" class="body">Preserve preferences</text>
+    <text x="265" y="221" class="body">and constraints.</text>
+  </g>
+  <g>
+    <text x="525" y="106" class="role step-gold">02  SELECT</text>
+    <text x="525" y="141" class="name">Decision Model</text>
+    <text x="525" y="173" class="body">Compare eligible opinions</text>
+    <text x="525" y="197" class="body">using shared criteria.</text>
+    <text x="525" y="221" class="body">Select one existing opinion.</text>
+  </g>
+  <g>
+    <text x="825" y="106" class="role step-green">03  EXPLAIN</text>
+    <text x="825" y="141" class="name">LLM</text>
+    <text x="825" y="173" class="body">Explain the selection</text>
+    <text x="825" y="197" class="body">and the model’s</text>
+    <text x="825" y="221" class="body">reasons for it.</text>
+  </g>
+  <g>
+    <text x="1085" y="106" class="role" fill="#4B5A6E">OUTPUT</text>
+    <text x="1085" y="141" class="name">Verdict</text>
+    <text x="1085" y="173" class="body">Title and summary</text>
+    <text x="1085" y="197" class="body">Three reasons</text>
+    <text x="1085" y="221" class="body">Fit score</text>
+  </g>
+
+  <path d="M792 158V263H778" fill="none" stroke="#8B96A4" stroke-width="1.35" stroke-dasharray="4 4"/>
+  <rect x="515" y="250" width="263" height="54" rx="5" fill="#FAFBFC" stroke="#CDD7E1"/>
+  <text x="530" y="272" class="role">SERVER VALIDATION</text>
+  <text x="530" y="293" class="note">Candidate ID, score range, format</text>
+
+  <path d="M40 326H1240" stroke="#D9E1E8"/>
+  <text x="40" y="365" class="panel">b</text>
+  <text x="72" y="365" class="panel">A minority constraint stays in the comparison</text>
+  <text x="72" y="393" class="subtitle">Illustrative example: choosing where to eat lunch</text>
+
+  <g fill="#F6F8FA" stroke="#C8D4DF">
+    <rect x="40" y="414" width="212" height="101" rx="6"/>
+    <rect x="265" y="414" width="212" height="101" rx="6"/>
+  </g>
+  <rect x="490" y="414" width="261" height="101" rx="6" fill="#FFF5E1" stroke="#BC8C45"/>
+  <rect x="808" y="414" width="432" height="101" rx="6" fill="#EFF6FB" stroke="#8AADC2"/>
+  <text x="57" y="445" class="role">PARTICIPANT A</text>
+  <text x="57" y="478" class="body">Prefers sushi</text>
+  <text x="282" y="445" class="role">PARTICIPANT B</text>
+  <text x="282" y="478" class="body">Budget ≤ ₩10,000</text>
+  <text x="507" y="445" class="role step-gold">PARTICIPANT C</text>
+  <text x="507" y="478" class="body">Cannot eat raw fish</text>
+  <path d="M146 515V532H778V466 M371 515V532 M620 515V532" fill="none" stroke="#69788B" stroke-width="1.5"/>
+  <path d="M778 466H801" class="connector"/>
+  <text x="826" y="445" class="role step-blue">CONSIDERED TOGETHER</text>
+  <text x="826" y="473" class="body">Compare available options against the</text>
+  <text x="826" y="496" class="body">preference, budget, and dietary restriction.</text>
+</svg>
