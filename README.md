@@ -3,10 +3,19 @@
 <p align="center">Collect opinions from your group and let an AI king select one of the submitted options and explain why.</p>
 <p align="center"><code>Flutter</code> · <code>Supabase</code> · <code>OpenRouter</code></p>
 <p align="center">
+  <a href="https://github.com/sangminan1013/king/releases/download/android-v0.1.0-preview.3/KING-android.apk"><img src="docs/figures/download-android.svg" alt="Download KING for Android (APK preview)" width="248"></a>
+</p>
+<p align="center">
   <a href="#how-to-use-king">How to use KING</a> · <a href="#decision-architecture">Architecture</a> · <a href="#how-prompt-engineering-shapes-each-king">Prompt engineering</a> · <a href="#run-locally">Run locally</a>
 </p>
 
 ---
+
+## Install on Android
+
+On your Android phone, tap **Download for Android** above and open `KING-android.apk` when it finishes downloading. If Android asks for permission to install apps from your browser or file manager, follow the on-screen instructions. Open **KING** to create or join a room as a guest.
+
+This is a preview distributed through [GitHub Releases](https://github.com/sangminan1013/king/releases/tag/android-v0.1.0-preview.3). It connects to the app's configured Supabase backend, so an internet connection is required.
 
 ## How to use KING
 
