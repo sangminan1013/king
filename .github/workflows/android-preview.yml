@@ -1,0 +1,98 @@
+name: Publish Android preview
+
+on:
+  push:
+    tags:
+      - 'android-v*-preview.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - name: Install Flutter 3.47.0
+        run: |
+          archive="$RUNNER_TEMP/flutter.tar.xz"
+          curl --fail --location --silent --show-error --retry 3 \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.0-stable.tar.xz" \
+            --output "$archive"
+          echo "26cd99d3d94b1367e6b50535a18aeef0282c10a535bbe3ec493534dcdab75296  $archive" | sha256sum --check
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare Android runner
+        working-directory: flutter_app
+        run: |
+          flutter config --no-analytics
+          flutter create --no-pub --platforms=android --org io.github.sangminan1013 --project-name king .
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          android = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          permission = f"{{{android}}}name"
+          if all(p.get(permission) != "android.permission.INTERNET" for p in root.findall("uses-permission")):
+              root.insert(0, ET.Element("uses-permission", {permission: "android.permission.INTERNET"}))
+          root.find("application").set(f"{{{android}}}label", "KING")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          PY
+          for font in assets/fonts/NotoSansKR.ttf assets/fonts/NotoSerifKR.ttf; do
+            test "$(wc -c < "$font")" -gt 10000
+          done
+          flutter pub get --enforce-lockfile
+
+      - name: Test and build APK
+        working-directory: flutter_app
+        run: |
+          flutter test
+          flutter build apk --release --no-pub
+          mkdir -p "$RUNNER_TEMP/king-android"
+          destination="$RUNNER_TEMP/king-android/KING-android.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$destination"
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify --print-certs "$destination"
+          "$build_tools/aapt" dump permissions "$destination" | grep -F "android.permission.INTERNET"
+          (cd "$RUNNER_TEMP/king-android" && sha256sum KING-android.apk > KING-android.apk.sha256)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: king-android
+          path: ${{ runner.temp }}/king-android/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: king-android
+          path: dist
+
+      - name: Publish signed Android preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum --check KING-android.apk.sha256)
+          gh release create "$RELEASE_TAG" --repo "$GH_REPO" --verify-tag --prerelease --title "KING for Android (${RELEASE_TAG#android-})" \
+            --notes "Download KING-android.apk on an Android phone and open it to install. This preview uses the project's configured Supabase backend and is signed with a preview certificate." \
+            dist/KING-android.apk dist/KING-android.apk.sha256
