@@ -16,6 +16,12 @@ typedef KingProfile = ({
 });
 
 extension CourtStrings on KingLocalizations {
+  String get roomTitleRequired =>
+      localeName == "ko" ? "이름을 입력해 주세요." : "Enter a name.";
+
+  String get roomTopicRequired =>
+      localeName == "ko" ? "안건을 입력해 주세요." : "Enter a topic.";
+
   KingProfile profile(KingPersonality king) => switch (king) {
         KingPersonality.wise => (
             name: wiseName,
@@ -74,6 +80,8 @@ extension CourtStrings on KingLocalizations {
         "server:NOT_A_MEMBER" => notMember,
         "server:INVALID_KING" => invalidKing,
         "server:INVALID_ROOM" => invalidRoom,
+        "server:ROOM_TITLE_REQUIRED" => roomTitleRequired,
+        "server:ROOM_TOPIC_REQUIRED" => roomTopicRequired,
         "server:INVALID_CODE" => invalidCode,
         "server:ROOM_NOT_FOUND" => roomNotFound,
         "server:ROOM_CLOSED" => roomClosed,

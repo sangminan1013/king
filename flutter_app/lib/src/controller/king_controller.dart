@@ -105,12 +105,11 @@ class KingController extends ChangeNotifier {
     });
   }
 
+  bool get hasMinimumOpinionLength => opinion.trim().runes.length >= 10;
+
   Future<void> submitOpinion() async {
     final id = roomId;
-    if (id == null ||
-        opinion.trim().length < 10 ||
-        hasSubmitted ||
-        isRoomBusy) {
+    if (id == null || !hasMinimumOpinionLength || hasSubmitted || isRoomBusy) {
       return;
     }
     await _runRoomAction(() async {

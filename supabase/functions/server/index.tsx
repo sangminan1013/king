@@ -396,7 +396,13 @@ app.post(`${basePath}/rooms`, async (c) => {
   const groupName = cleanText(body.groupName, 24)
   const topic = cleanText(body.topic, 120)
   const memberLimit = Math.max(2, Math.min(12, Math.round(Number(body.memberLimit))))
-  if (!groupName || !topic || !Number.isFinite(memberLimit)) {
+  if (!groupName) {
+    return jsonError(c, 422, 'ROOM_TITLE_REQUIRED', '이름을 입력해 주세요.')
+  }
+  if (!topic) {
+    return jsonError(c, 422, 'ROOM_TOPIC_REQUIRED', '안건을 입력해 주세요.')
+  }
+  if (!Number.isFinite(memberLimit)) {
     return jsonError(c, 422, 'INVALID_ROOM', '회의 이름과 안건, 참여 인원을 확인해 주세요.')
   }
 
@@ -499,7 +505,7 @@ app.post(`${basePath}/rooms/:roomId/opinions`, async (c) => {
 
   const body = await c.req.json().catch(() => ({}))
   const content = cleanText(body.content, 300)
-  if (content.length < 10) {
+  if (Array.from(content).length < 10) {
     return jsonError(c, 422, 'INVALID_OPINION', '의견을 10자 이상 입력해 주세요.')
   }
 

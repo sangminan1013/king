@@ -76,7 +76,7 @@ async function withRoom(
 
 Deno.test('room creation stores and returns a short code', async () => {
   await withRoom('', async (state, request) => {
-    const response = await request('rooms', { groupName: '팀', topic: '안건', memberLimit: 2 })
+    const response = await request('rooms', { groupName: '팀', topic: '안', memberLimit: 2 })
     assert(response.status === 201)
     const body = await response.json()
     assert(state.inserted.length === 1)

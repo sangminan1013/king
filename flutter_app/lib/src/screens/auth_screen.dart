@@ -42,8 +42,8 @@ class _AuthScreenState extends State<AuthScreen> {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: IconButton(
-              tooltip: l.courtSettings,
-              icon: const Icon(Icons.settings_outlined),
+              tooltip: l.language,
+              icon: const Icon(Icons.language),
               onPressed: isSubmitting
                   ? null
                   : () => Navigator.of(context).push(
