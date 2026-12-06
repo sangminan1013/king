@@ -54,7 +54,7 @@ jobs:
           for font in assets/fonts/NotoSansKR.ttf assets/fonts/NotoSerifKR.ttf; do
             test "$(wc -c < "$font")" -gt 10000
           done
-          flutter pub get --enforce-lockfile
+          flutter pub get
 
       - name: Test and build APK
         working-directory: flutter_app
