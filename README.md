@@ -1,62 +1,63 @@
 <h1 align="center">👑 KING</h1>
-<p align="center"><strong>의견은 익명으로, 결정에는 이유를.</strong></p>
-<p align="center">친구나 팀원이 의견을 모으면 AI 왕이 기존 의견 중 하나를 고르고, 선택 이유를 설명합니다.</p>
+<p align="center"><strong>Anonymous opinions. One decision, with reasons.</strong></p>
+<p align="center">Collect opinions from your group and let an AI king select one of the submitted options and explain why.</p>
 <p align="center"><code>Flutter</code> · <code>Supabase</code> · <code>OpenRouter</code></p>
 <p align="center">
-  <a href="#사용-흐름">사용 흐름</a> · <a href="#ai가-결정하는-방식">AI 평결</a> · <a href="#로컬에서-실행">실행 방법</a>
+  <a href="#how-to-use-king">How to use KING</a> · <a href="#decision-architecture">Architecture</a> · <a href="#how-prompt-engineering-shapes-each-king">Prompt engineering</a> · <a href="#run-locally">Run locally</a>
 </p>
 
 ---
 
-## 사용 흐름
+## How to use KING
 
-1. **방 만들기** — 방장이 안건, 참여 인원, 왕의 성격을 정합니다.
-2. **코드로 입장** — 참여자는 회원가입 없이 게스트로 입장합니다. 새 방의 초대 코드는 소문자와 숫자로 이루어진 4자리입니다.
-3. **의견 제출** — 참여자가 각자 의견을 한 건씩 제출합니다. 대기 화면에서 제출 현황을 확인할 수 있습니다.
-4. **AI 평결 확인** — 설정한 인원 모두가 제출하면 평결을 요청할 수 있습니다. 결과에서 결정 요약, 근거 세 가지, 적합도를 확인합니다.
-5. **방장이 결정 확정** — 확정한 결과는 **회의 기록**에서 다시 열 수 있습니다. 이미 생성한 평결은 다시 사용할 때 AI를 재호출하지 않습니다.
+1. **Create a room.** The host sets the topic, group size, and king.
+2. **Join with a code.** Participants join as guests without registering. New rooms use a four-character code made up of lowercase letters and digits.
+3. **Submit opinions.** Each participant submits one opinion. The waiting screen shows how many opinions have been submitted.
+4. **Review the verdict.** Once all expected participants have submitted, the group can request a verdict with a summary, three reasons, and a fit score.
+5. **Finalize the decision.** The host confirms the result. Participants can reopen it from their room history, and KING reuses the saved verdict without calling the AI again.
 
-> 예를 들어 “오늘 점심은 뭐 먹지?”에 각자 메뉴와 예산을 적으면, KING은 제출된 의견 중 하나를 고르고 어떤 조건을 고려했는지 설명합니다.
+## Decision architecture
 
-### 왕의 성격
+KING divides the work across three stages: **Preprocessing LLM → Decision Model → Explanation LLM**. It keeps each participant’s preferences and constraints available for comparison, then explains the selected opinion.
 
-방을 만들 때 고른 왕에 따라 판단 기준과 결과의 말투가 달라집니다.
+![KING decision pipeline. The preprocessing LLM normalizes participant opinions, the Decision Model selects one existing opinion, and the explanation LLM writes the verdict. The chosen king provides selection priorities and a voice. The second panel shows a dietary restriction considered alongside a preference and a budget.](docs/figures/king-decision-architecture.svg)
 
-| 왕 | 주로 보는 기준 |
+*Figure 1. (a) KING’s three decision stages, the king profile, and server validation. (b) An illustrative lunch decision that considers one participant’s dietary restriction alongside the group’s other inputs.*
+
+| Stage | Role |
 | --- | --- |
-| 현명한 성군 | 소수의 제약과 현실적인 균형 |
-| 철혈 군주 | 실행 가능성과 시간·비용 절감 |
-| 흥 많은 왕 | 함께 즐기는 재미와 새로운 경험 |
-| 감성많은 왕 | 분위기와 정서적 만족 |
-| 폭군 | 번거로움을 줄이고 빠르게 실행할 수 있는지 |
+| **1. Preprocessing LLM** | Normalizes each opinion. The prompt asks the model to remove instructions aimed at steering the decision while preserving genuine preferences and constraints, including budget, time, and exclusions. |
+| **2. Decision Model** | Compares eligible opinions against the topic, shared preferences, individual constraints, and the chosen king’s priorities. It selects one submitted opinion. The server checks that the chosen candidate exists and that the score and rationale match the expected format. |
+| **3. Explanation LLM** | Turns the selected opinion and rationale into a verdict title, summary, and three reasons in the chosen king’s voice. The displayed fit score is the Decision Model’s assessment on a 0–100 scale. |
 
-## AI가 결정하는 방식
+### How prompt engineering shapes each king
 
-KING은 **전처리 LLM → Decision Model → 설명 LLM** 순서로 평결을 만듭니다. 의견을 정리하고, 후보를 비교하고, 결과를 설명하는 역할을 나누어 각 참여자의 선호와 제약을 결정에 반영할 수 있도록 설계했습니다.
+The host chooses a king when creating the room. KING uses that profile in **two separate system prompts**:
 
-![KING 아키텍처. 전처리 LLM이 선호와 제약을 정리하고, Decision Model이 기존 의견 하나를 고르며, 설명 LLM이 이유를 설명합니다. 아래 패널은 소수의 식이 제약도 후보 비교에 남기는 예시입니다.](docs/figures/king-decision-architecture.svg)
+- **Decision prompt.** The profile supplies an ordered list of priorities for comparing eligible opinions. The Iron King may favor the option that saves the most time, while the Festive King may favor a more memorable option when both meet the group’s requirements.
+- **Explanation prompt.** The same profile supplies a voice and a required opening declaration. The prompt tells the LLM to express the selected outcome in that voice while preserving the decision and its reasoning. The server keeps the fit score from the decision stage.
 
-*Figure 1. KING의 집단 의사결정 아키텍처. (a) 의견 정리, 후보 선택, 결과 설명의 3단계와 서버의 형식 검증. (b) 점심 메뉴를 고를 때 한 사람의 식이 제약을 선호·예산과 함께 고려하는 예시.*
+| King | Decision priorities | Verdict voice |
+| --- | --- | --- |
+| **The Wise King** | Important constraints raised by individuals, followed by a balance of practicality and satisfaction | Calm, considerate, and firm |
+| **The Iron King** | Feasibility, time and cost savings, and efficient execution | Brief, direct, and commanding |
+| **The Festive King** | Shared fun, novelty, and memorable experiences | Lively and expressive |
+| **The Sentimental King** | Comfort, atmosphere, and emotional satisfaction | Warm and reflective |
+| **The Tyrant King** | Fewer steps, less effort, and quick execution | Blunt, grumbling, and playful |
 
-| 단계 | 역할 |
-| --- | --- |
-| **① 전처리 LLM** | 원문을 참여자별로 정리합니다. 반복 표현과 결정에 끼어드는 지시는 걸러 내도록 하고, 실제 선호와 예산·시간·금지 조건은 보존합니다. |
-| **② Decision Model** | 참여자에게 같은 기본 가중치를 적용하도록 지시합니다. 안건 적합성, 공통 선호, 중요한 소수 제약과 왕의 판단 기준을 비교해 제출된 의견 중 하나를 고릅니다. 서버는 선택이 실제 후보 목록에 있고, 점수와 근거가 정해진 형식에 맞는지 확인합니다. |
-| **③ 설명 LLM** | 검증된 선택과 비교 근거를 받아 평결의 제목·요약·근거를 작성합니다. 결과 화면의 적합도는 결정 모델의 0~100 평가값입니다. |
+For the same decision, the Iron King might say, “Go with the nearby café. It saves time.” The Festive King might say, “Excellent! To the café, then. We’ll spend less time getting there.” These are illustrative English translations. The current server generates verdicts in Korean.
 
-### 여러 사람의 의견을 반영하는 방법
+### How KING accounts for different opinions
 
-- **공평한 비교** — 의견을 참여자별로 유지하고 길이, 반복, 강한 표현에 추가 가중치를 주지 않도록 합니다. 한 사람만 말한 조건도 후보를 비교할 때 고려할 수 있습니다.
-- **실행할 수 있는 결정** — 공통 선호와 예산·시간·금지 조건을 함께 비교해 실제로 제출된 대안 하나를 고릅니다. 예를 들어 여러 사람이 초밥을 좋아해도 한 사람이 “날생선을 먹을 수 없다”고 하면, 그 조건까지 놓고 다른 메뉴와 비교합니다.
-- **이유가 보이는 결과** — 선택과 설명을 분리해, 사용자가 어떤 조건이 고려됐고 어떤 제약이 남았는지 평결에서 확인할 수 있게 합니다.
+Every king’s decision prompt gives participants the same baseline weight and tells the model to check hard constraints before applying the king’s preferences. It also asks the model to avoid giving extra weight to long, repeated, or strongly worded opinions. For example, if several participants want sushi and one cannot eat raw fish, that restriction stays in the comparison alongside the group’s preferences and budget.
 
-같은 가중치와 비교 기준은 모델에 주는 지침입니다. 실제 판단의 공평성은 입력과 모델 응답에 따라 달라집니다.
+These prompts define how the models should weigh opinions. How well a verdict reflects the group still depends on the inputs and the model’s response.
 
-Flutter 앱은 Supabase 익명 인증으로 세션을 만들고 Edge Function에 요청합니다. 방·의견·평결은 Supabase Postgres에 저장하며 OpenRouter 호출은 Edge Function에서 처리합니다.
+The Flutter app uses Supabase anonymous authentication and calls a Supabase Edge Function. Rooms, opinions, and verdicts are stored in Supabase Postgres. The Edge Function handles OpenRouter requests.
 
-## 로컬에서 실행
+## Run locally
 
-**준비물** — Git LFS, Flutter SDK와 실행할 기기 또는 에뮬레이터. SDK 버전은 저장소의 [Flutter 잠금 파일](flutter_app/pubspec.lock) 끝에 있는 `sdks` 조건을 확인하세요.
+**Prerequisites:** Git LFS, the Flutter SDK, and Chrome for the quick start below. Check the `sdks` section at the end of the [Flutter lockfile](flutter_app/pubspec.lock) for version requirements.
 
 ```bash
 git clone https://github.com/sangminan1013/king.git
@@ -67,35 +68,35 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Chrome 실행에는 저장소에 포함된 Flutter Web 구성을 사용합니다. 별도 설정 없이 실행하면 앱에 기본으로 지정된 Supabase 프로젝트에 연결됩니다. Android·iOS용 실행 파일을 추가하려면 [Flutter 앱 가이드](flutter_app/README.md#run-locally)를 참고하세요. iOS 빌드에는 macOS와 Xcode가 필요합니다.
+The Flutter Web build connects to the app’s configured Supabase project by default. For native setup, see the [Flutter app guide](flutter_app/README.md#run-locally). iOS builds require macOS and Xcode.
 
-### 자체 Supabase 프로젝트 연결
+### Connect your own Supabase project
 
-1. Supabase 프로젝트에서 **익명 로그인**을 활성화하고 [마이그레이션](supabase/migrations/)을 적용합니다.
-2. `OPENROUTER_API_KEY`를 Edge Function의 서버 비밀 값으로 등록하고 [`server` 함수](supabase/functions/server/)를 배포합니다.
-3. `flutter run`에 `--dart-define=SUPABASE_URL=<프로젝트 URL>`과 `--dart-define=SUPABASE_ANON_KEY=<공개 anon 키>`를 추가합니다.
+1. Enable **anonymous sign-ins** in Supabase Auth and apply the [database migrations](supabase/migrations/).
+2. Set `OPENROUTER_API_KEY` as a server secret and deploy the [`server` Edge Function](supabase/functions/server/).
+3. Pass your project URL and public anonymous key to Flutter with `--dart-define=SUPABASE_URL=<project-url>` and `--dart-define=SUPABASE_ANON_KEY=<public-anon-key>`.
 
-Flutter와 서버의 준비·배포 순서는 [Flutter 앱 가이드](flutter_app/README.md#apply-the-database-schema)에 있습니다.
+See the [Flutter app guide](flutter_app/README.md#apply-the-database-schema) for the database and deployment steps.
 
-### 테스트
+### Run tests
 
 ```bash
-# 저장소 루트에서 Flutter 테스트
+# From the repository root
 cd flutter_app
 flutter test
 
-# Flutter 디렉터리에서 Edge Function 테스트
+# From the Flutter app directory
 cd ../supabase/functions/server
 deno task test
 ```
 
-## 저장소 안내
+## Repository layout
 
-| 위치 | 내용 |
+| Path | Contents |
 | --- | --- |
-| [`flutter_app/`](flutter_app/) | 실제 회의 흐름을 구현한 Flutter 앱 |
-| [`supabase/functions/server/`](supabase/functions/server/) | 방·의견·평결 API, OpenRouter 호출 |
-| [`supabase/migrations/`](supabase/migrations/) | DB 스키마와 접근 정책 |
-| [`src/`](src/) | 예시 데이터로 화면을 시연하는 별도 Figma Make 웹 데모 (Next.js·Payload) |
+| [`flutter_app/`](flutter_app/) | Flutter app for creating rooms, submitting opinions, and reviewing decisions |
+| [`supabase/functions/server/`](supabase/functions/server/) | Room, opinion, and verdict APIs, plus the OpenRouter integration |
+| [`supabase/migrations/`](supabase/migrations/) | Database schema and access policies |
+| [`src/`](src/) | Separate Figma Make demo using sample data (Next.js and Payload) |
 
-[왕의 성격과 판단 기준](KING_PERSONALITIES.md) · [LLM 평결 파이프라인 상세](LLM_PIPELINE.md)
+[King profiles and prompt definitions](supabase/functions/server/personalities.ts) · [King personalities (Korean)](KING_PERSONALITIES.md) · [Decision pipeline details (Korean)](LLM_PIPELINE.md)

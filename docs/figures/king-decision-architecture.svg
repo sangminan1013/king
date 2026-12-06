@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="556" viewBox="0 0 1280 556" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="616" viewBox="0 0 1280 616" role="img" aria-labelledby="title desc">
   <title id="title">KING group decision architecture</title>
-  <desc id="desc">Panel A shows the three-stage pipeline. A preprocessing LLM preserves each participant's preferences and constraints. A decision model compares and selects one existing opinion. The server checks the response and an explanation LLM explains the choice. Panel B shows a minority food restriction being retained alongside other inputs in an illustrative lunch discussion.</desc>
+  <desc id="desc">Panel A shows the three-stage pipeline. A preprocessing LLM preserves each participant's preferences and constraints. A decision model compares and selects one existing opinion. The king profile supplies candidate evaluation priorities and verdict voice. The server checks the response and an explanation LLM explains the choice. Panel B shows a minority food restriction being retained alongside other inputs in an illustrative lunch discussion.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 9 8" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M1 1L8 4L1 7" fill="none" stroke="#69788B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -19,10 +19,18 @@
       .connector { fill: none; stroke: #69788B; stroke-width: 1.5; marker-end: url(#arrow); }
     </style>
   </defs>
-  <rect x="0.5" y="0.5" width="1279" height="555" rx="11" fill="#FFFFFF" stroke="#D8E0E8"/>
+  <rect x="0.5" y="0.5" width="1279" height="615" rx="11" fill="#FFFFFF" stroke="#D8E0E8"/>
   <text x="40" y="49" class="panel">a</text>
   <text x="72" y="49" class="panel">Group decision pipeline</text>
 
+  <rect x="522" y="65" width="507" height="30" rx="5" fill="#F2F0FA" stroke="#BCB1D7"/>
+  <text x="536" y="85" class="role" style="fill:#4F3E74">KING PROFILE</text>
+  <text x="649" y="86" class="note" style="fill:#4F3E74">Prompt instructions for selection and narration</text>
+  <path d="M620 95V133" class="connector"/>
+  <path d="M895 95V133" class="connector"/>
+  <text x="632" y="120" class="note">Priorities</text>
+  <text x="907" y="120" class="note">Voice and opening line</text>
+  <g transform="translate(0 60)">
   <g fill="#F6F8FA" stroke="#C8D4DF">
     <rect x="40" y="75" width="175" height="165" rx="6"/>
     <rect x="1068" y="75" width="172" height="165" rx="6"/>
@@ -99,4 +107,5 @@
   <text x="826" y="445" class="role step-blue">CONSIDERED TOGETHER</text>
   <text x="826" y="473" class="body">Compare available options against the</text>
   <text x="826" y="496" class="body">preference, budget, and dietary restriction.</text>
+  </g>
 </svg>
