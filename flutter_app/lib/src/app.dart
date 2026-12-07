@@ -47,7 +47,7 @@ class _KingAppState extends State<KingApp> {
 
   Future<void> signOut() async {
     await authService.signOut();
-    controller.reset();
+    controller.reset(clearDrafts: true);
     if (mounted) setState(() => isAuthenticated = false);
   }
 

@@ -3,7 +3,7 @@
 <p align="center">Collect opinions from your group and let an AI king select one of the submitted options and explain why.</p>
 <p align="center"><code>Flutter</code> · <code>Supabase</code> · <code>OpenRouter</code></p>
 <p align="center">
-  <a href="https://github.com/sangminan1013/king/releases/download/android-v0.1.0-preview.3/KING-android.apk"><img src="docs/figures/download-android.svg" alt="Download KING for Android (APK preview)" width="248"></a>
+  <a href="https://github.com/sangminan1013/king/releases/download/android-v0.1.0-preview.4/KING-android.apk"><img src="docs/figures/download-android.svg" alt="Download KING for Android (APK preview)" width="248"></a>
 </p>
 <p align="center">
   <a href="#how-to-use-king">How to use KING</a> · <a href="#decision-architecture">Architecture</a> · <a href="#how-prompt-engineering-shapes-each-king">Prompt engineering</a> · <a href="#run-locally">Run locally</a>
@@ -15,14 +15,14 @@
 
 On your Android phone, tap **Download for Android** above and open `KING-android.apk` when it finishes downloading. If Android asks for permission to install apps from your browser or file manager, follow the on-screen instructions. Open **KING** to create or join a room as a guest.
 
-This is a preview distributed through [GitHub Releases](https://github.com/sangminan1013/king/releases/tag/android-v0.1.0-preview.3). It connects to the app's configured Supabase backend, so an internet connection is required.
+This is a preview distributed through [GitHub Releases](https://github.com/sangminan1013/king/releases/tag/android-v0.1.0-preview.4). It connects to the app's configured Supabase backend, so an internet connection is required.
 
 ## How to use KING
 
-1. **Create a room.** The host sets the topic, group size, and king.
+1. **Create a room.** The host sets the topic, group size, and king. With the updated backend, a room supports 2 to 30 people, including the host.
 2. **Join with a code.** Participants join as guests without registering. New rooms use a four-character code made up of lowercase letters and digits.
 3. **Submit opinions.** Each participant submits one opinion. The waiting screen shows how many opinions have been submitted.
-4. **Review the verdict.** Once all expected participants have submitted, the group can request a verdict with a summary, three reasons, and a fit score.
+4. **Review the verdict.** Once all expected participants have submitted, the group can request a verdict with a summary, three reasons, and a fit score. During high demand, the app keeps submitted opinions and checks again automatically while the waiting screen is open.
 5. **Finalize the decision.** The host confirms the result. Participants can reopen it from their room history, and KING reuses the saved verdict without calling the AI again.
 
 ## Decision architecture
@@ -86,6 +86,8 @@ The Flutter Web build connects to the app’s configured Supabase project by def
 3. Pass your project URL and public anonymous key to Flutter with `--dart-define=SUPABASE_URL=<project-url>` and `--dart-define=SUPABASE_ANON_KEY=<public-anon-key>`.
 
 See the [Flutter app guide](flutter_app/README.md#apply-the-database-schema) for the database and deployment steps.
+
+For Android preview 4, apply both [the room capacity migration](supabase/migrations/20261207070000_expand_rooms_and_claim_verdicts.sql) and [the concurrent verdict migration](supabase/migrations/20261207071000_limit_concurrent_king_verdicts.sql) before deploying the `server` Edge Function.
 
 ### Run tests
 

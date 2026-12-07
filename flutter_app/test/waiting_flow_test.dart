@@ -25,6 +25,7 @@ class WaitingApi extends KingApiService {
   bool stored = false;
   bool failRefresh = false;
   bool failVerdict = false;
+  bool capacityBusy = false;
   int verdictRequests = 0;
   int createRequests = 0;
   String? joinedCode;
@@ -54,10 +55,11 @@ class WaitingApi extends KingApiService {
 
   @override
   Future<RoomSnapshot> createRoom(
-          {required String groupName,
-          required String topic,
-          required int memberLimit,
-          String kingPersonality = "wise"}) async {
+      {required String groupName,
+      required String topic,
+      required int memberLimit,
+      String kingPersonality = "wise",
+      String languageCode = "ko"}) async {
     createRequests++;
     return current;
   }
@@ -92,6 +94,10 @@ class WaitingApi extends KingApiService {
     verdictRequests++;
     if (submitted != 2 || members != 2) throw StateError('Premature AI call');
     if (failVerdict) throw const KingApiException('AI 생성 실패');
+    if (capacityBusy) {
+      throw const KingApiException('temporary capacity',
+          displayKey: 'server:VERDICT_BUSY', retryAfter: Duration(seconds: 3));
+    }
     stored = true;
     return current;
   }
@@ -315,6 +321,41 @@ void main() {
     api.failVerdict = false;
     await check(tester);
     expect(find.byType(ResultScreen), findsOneWidget);
+  });
+
+  testWidgets('capacity is shown as waiting and automatically retried',
+      (tester) async {
+    final api = WaitingApi()
+      ..submitted = 2
+      ..capacityBusy = true;
+    final controller = KingController(api: api);
+    await controller.openRoom('room');
+    await show(tester, WaitingScreen(controller: controller));
+    expect(controller.verdictError, isNull);
+    expect(find.text('평결 요청이 많아 기다리고 있습니다. 제출한 상소문은 저장되었습니다.'),
+        findsOneWidget);
+    expect(find.text('이 화면을 열어 두면 자동으로 다시 확인합니다.'), findsOneWidget);
+    final button = find.widgetWithText(RoyalButton, '제출 현황 확인');
+    expect(tester.widget<RoyalButton>(button).onPressed, isNull);
+    api.capacityBusy = false;
+    await tester.pump(const Duration(seconds: 2));
+    expect(api.verdictRequests, 1);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(api.verdictRequests, 2);
+    expect(find.byType(ResultScreen), findsOneWidget);
+  });
+
+  testWidgets('leaving cancels the scheduled capacity retry', (tester) async {
+    final api = WaitingApi()
+      ..submitted = 2
+      ..capacityBusy = true;
+    final controller = KingController(api: api);
+    await controller.openRoom('room');
+    await show(tester, WaitingScreen(controller: controller));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 8));
+    expect(api.verdictRequests, 1);
   });
 
   testWidgets('opening result directly never triggers AI or crashes on null',

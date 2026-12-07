@@ -16,6 +16,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool saving = false;
+  bool signingOut = false;
 
   Future<void> selectLanguage(
       LanguagePreferences languages, Locale? locale) async {
@@ -95,10 +96,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
               label: l.signOut,
               icon: Icons.logout,
               style: RoyalButtonStyle.ghost,
-              onPressed: () async {
-                Navigator.of(context).popUntil((route) => route.isFirst);
-                await signOut();
-              },
+              onPressed: signingOut
+                  ? null
+                  : () async {
+                      setState(() => signingOut = true);
+                      try {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialog) => AlertDialog(
+                            title: Text(l.signOut),
+                            content: Text(l.guestSignOutWarning),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialog).pop(false),
+                                child: Text(MaterialLocalizations.of(dialog)
+                                    .cancelButtonLabel),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.of(dialog).pop(true),
+                                child: Text(l.signOut),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed == true && context.mounted) {
+                          final navigator = Navigator.of(context);
+                          await signOut();
+                          if (context.mounted) {
+                            navigator.popUntil((route) => route.isFirst);
+                          }
+                        }
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l.networkError)),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => signingOut = false);
+                      }
+                    },
             ),
           ],
         ],

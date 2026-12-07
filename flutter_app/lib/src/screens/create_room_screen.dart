@@ -4,7 +4,6 @@ import "../../l10n/strings.dart";
 
 import "../controller/king_controller.dart";
 import "../data/demo_data.dart";
-import "../models/king_personality.dart";
 import "../theme/king_theme.dart";
 import "../widgets/royal_widgets.dart";
 import "room_screen.dart";
@@ -33,7 +32,6 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   bool initializedFields = false;
 
   void showWarGreymon() {
-    widget.controller.selectKing(KingPersonality.wise);
     showDialog<void>(
       context: context,
       builder: (context) {
@@ -170,7 +168,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                       ),
                       IconButton(
                         tooltip: l.moreMembers,
-                        onPressed: widget.controller.memberLimit >= 12
+                        onPressed: widget.controller.memberLimit >=
+                                KingController.maxMembers
                             ? null
                             : () => widget.controller.changeMemberLimit(1),
                         icon: const Icon(Icons.add),
@@ -237,7 +236,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                 ? () async {
                     widget.controller.updateGroupName(groupController.text);
                     widget.controller.updateTopic(topicController.text);
-                    final created = await widget.controller.createRoom();
+                    final created = await widget.controller.createRoom(
+                      languageCode:
+                          Localizations.localeOf(context).languageCode,
+                    );
                     if (!context.mounted || !created) return;
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute<void>(
@@ -248,6 +250,10 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                   }
                 : null,
           ),
+          if (busy) ...[
+            const SizedBox(height: 12),
+            Text(l.creationContinues, textAlign: TextAlign.center),
+          ],
           if (widget.controller.roomError != null) ...[
             const SizedBox(height: 12),
             Text(

@@ -1,3 +1,6 @@
+import "dart:async";
+import "dart:math";
+
 import "package:flutter/material.dart";
 
 import "../../l10n/strings.dart";
@@ -17,13 +20,15 @@ class WaitingScreen extends StatefulWidget {
   State<WaitingScreen> createState() => _WaitingScreenState();
 }
 
-class _WaitingScreenState extends State<WaitingScreen> {
+class _WaitingScreenState extends State<WaitingScreen> with WidgetsBindingObserver {
   bool checking = false;
   bool leaving = false;
+  Timer? pendingRetry;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.controller.addListener(refresh);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) checkStatus();
@@ -34,14 +39,38 @@ class _WaitingScreenState extends State<WaitingScreen> {
     if (mounted) setState(() {});
   }
 
+  bool get canCheckAutomatically =>
+      mounted &&
+      ModalRoute.of(context)?.isCurrent == true &&
+      (WidgetsBinding.instance.lifecycleState == null ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed);
+
+  bool get capacityRetryScheduled =>
+      widget.controller.verdictRetryAfter != null && pendingRetry?.isActive == true;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.controller.verdictRetryAfter != null &&
+        !capacityRetryScheduled && canCheckAutomatically) {
+      unawaited(checkStatus());
+    }
+  }
+
   @override
   void dispose() {
+    pendingRetry?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(refresh);
     super.dispose();
   }
 
-  Future<void> checkStatus() async {
-    if (checking || leaving || widget.controller.isCancelled) return;
+  Future<void> checkStatus({DateTime? pendingUntil}) async {
+    if (checking || leaving || widget.controller.isCancelled ||
+        capacityRetryScheduled) {
+      return;
+    }
+    pendingRetry?.cancel();
     setState(() => checking = true);
     final controller = widget.controller;
     try {
@@ -51,15 +80,53 @@ class _WaitingScreenState extends State<WaitingScreen> {
       }
       if (controller.roomStatus == "finalized" && controller.verdict != null) {
         showResult(archived: true);
-      } else if (!controller.isCancelled && controller.hasSubmitted && controller.allOpinionsSubmitted) {
+      } else if (!controller.isCancelled &&
+          controller.hasSubmitted &&
+          controller.allOpinionsSubmitted) {
+        if (controller.verdict != null) {
+          showResult(archived: false);
+          return;
+        }
+        if (pendingUntil != null) {
+          pollForVerdict(pendingUntil);
+          return;
+        }
         final ready = await controller.generateVerdict();
-        if (mounted && ready && ModalRoute.of(context)?.isCurrent == true) {
-          showResult(archived: controller.roomStatus == "finalized");
+        if (!mounted) return;
+        if (ready) {
+          if (ModalRoute.of(context)?.isCurrent == true) {
+            showResult(archived: controller.roomStatus == "finalized");
+          }
+        } else if (controller.verdictRetryAfter case final retryAfter?) {
+          pendingRetry = Timer(
+            retryAfter + Duration(milliseconds: Random().nextInt(2000)),
+            () {
+              if (canCheckAutomatically) {
+                unawaited(checkStatus());
+              } else if (mounted) {
+                setState(() {});
+              }
+            },
+          );
+        } else if (controller.verdictError == "server:VERDICT_IN_PROGRESS") {
+          pollForVerdict(DateTime.now().add(const Duration(seconds: 160)));
         }
       }
     } finally {
       if (mounted) setState(() => checking = false);
     }
+  }
+
+  void pollForVerdict(DateTime until) {
+    if (!DateTime.now().isBefore(until)) return;
+    pendingRetry = Timer(
+      Duration(milliseconds: 5000 + Random().nextInt(2000)),
+      () {
+        if (canCheckAutomatically) {
+          unawaited(checkStatus(pendingUntil: until));
+        }
+      },
+    );
   }
 
   void showResult({required bool archived}) {
@@ -77,6 +144,7 @@ class _WaitingScreenState extends State<WaitingScreen> {
     final l = context.strings;
     final controller = widget.controller;
     final error = controller.roomError ?? controller.verdictError;
+    final waitingForCapacity = controller.verdictRetryAfter != null;
     if (controller.isCancelled) {
       return RoyalScaffold(
         title: l.deliberation,
@@ -116,11 +184,16 @@ class _WaitingScreenState extends State<WaitingScreen> {
             color: KingColors.burgundy,
           ),
           const SizedBox(height: 16),
-          Text(
-            controller.allOpinionsSubmitted
-                ? l.allSubmitted
-                : l.waitingMembers(controller.memberLimit),
-            textAlign: TextAlign.center,
+          Semantics(
+            liveRegion: waitingForCapacity,
+            child: Text(
+              waitingForCapacity
+                  ? l.verdictBusy
+                  : controller.allOpinionsSubmitted
+                      ? l.allSubmitted
+                      : l.waitingMembers(controller.memberLimit),
+              textAlign: TextAlign.center,
+            ),
           ),
           const SizedBox(height: 24),
           if (checking) const Center(child: CircularProgressIndicator()),
@@ -133,17 +206,20 @@ class _WaitingScreenState extends State<WaitingScreen> {
           RoyalButton(
             label: checking ? l.checking : l.checkStatus,
             icon: Icons.refresh,
-            onPressed: checking || leaving ? null : checkStatus,
+            onPressed: checking || leaving || capacityRetryScheduled
+                ? null
+                : checkStatus,
           ),
           const SizedBox(height: 12),
           Text(
-            l.checkHelp,
+            capacityRetryScheduled ? l.verdictAutomaticCheck : l.checkHelp,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 24),
           InviteCodeTile(code: controller.roomCode),
-          if (controller.canCancelRoom) CancelRoomButton(controller: controller),
+          if (controller.canCancelRoom)
+            CancelRoomButton(controller: controller),
           if (controller.hasSubmitted &&
               controller.opinion.trim().isNotEmpty) ...[
             const SizedBox(height: 16),

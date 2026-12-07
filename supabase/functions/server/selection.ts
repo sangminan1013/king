@@ -1,5 +1,6 @@
 import type { NormalizedInput } from './preprocessing.ts'
 import { decisionPersonalityPrompt, type KingPersonality } from './personalities.ts'
+import { ModelRateLimit } from './model_rate_limit.ts'
 
 export const narrationModel = () => Deno.env.get('KING_NARRATION_MODEL')?.trim() || 'openai/gpt-4o-mini'
 export type Decision = { selectedParticipant: number; fitScore: number; rationale: string }
@@ -53,6 +54,7 @@ selectedParticipant는 선택한 의견 번호, fitScore는 0~100의 모델 평�
         ],
       }),
     })
+    if (response.status === 429) throw new ModelRateLimit(response)
     if (!response.ok) throw new Error(`Decision request failed: ${response.status}`)
     const body = await response.json()
     const choice = body?.choices?.[0]

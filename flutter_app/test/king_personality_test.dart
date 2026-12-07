@@ -34,7 +34,8 @@ class PersonalityApi extends KingApiService {
       {required String groupName,
       required String topic,
       required int memberLimit,
-      String kingPersonality = 'wise'}) async {
+      String kingPersonality = 'wise',
+      String languageCode = 'ko'}) async {
     saved = kingPersonality;
     return snapshot;
   }
@@ -102,7 +103,7 @@ void main() {
     await tester.scrollUntilVisible(create, 160,
         scrollable: find.byType(Scrollable).first);
     expect(tester.widget<RoyalButton>(create).onPressed, isNotNull);
-    expect(controller.kingPersonality, KingPersonality.wise);
+    expect(controller.kingPersonality, KingPersonality.festive);
     expect(tester.takeException(), isNull);
   });
 }

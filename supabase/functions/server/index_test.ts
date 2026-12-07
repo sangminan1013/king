@@ -1,6 +1,7 @@
 import { app } from './index.tsx'
 import { isRoomReady } from './readiness.ts'
 import { personalities, type KingPersonality } from './personalities.ts'
+import { base64Url, jwtPayload, mockAuthUser, mockToken } from './test_auth.ts'
 
 const assert = (condition: unknown, message = 'Assertion failed') => {
   if (!condition) throw new Error(message)
@@ -19,15 +20,18 @@ const verdict = {
 }
 
 async function fixture(
-  options: { members?: string[]; authors?: string[]; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality },
-  run: (state: { aiCalls: number; writes: number; savedOpinion?: string }, request: (path?: string, method?: string, user?: string, content?: string) => Promise<Response>) => Promise<void>,
+  options: { members?: string[]; authors?: string[]; capacity?: number; language?: 'en' | 'ko'; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality; signingKey?: JsonWebKey },
+  run: (state: { aiCalls: number; writes: number; authCalls: number; savedOpinion?: string }, request: (path?: string, method?: string, user?: string, content?: string, token?: string) => Promise<Response>) => Promise<void>,
 ) {
   const members = options.members ?? ['a', 'b']
   const authors = options.authors ?? ['a', 'b']
+  const capacity = options.capacity ?? 2
+  const selectedParticipant = options.capacity ?? 1
+  let activeClaim: string | undefined
   let stored = options.stored ?? false
   let finalized = options.closed ?? false
   let cancelled = false
-  const state: { aiCalls: number; writes: number; savedOpinion?: string } = { aiCalls: 0, writes: 0 }
+  const state: { aiCalls: number; writes: number; authCalls: number; savedOpinion?: string } = { aiCalls: 0, writes: 0, authCalls: 0 }
   const originalFetch = globalThis.fetch
   const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
   globalThis.fetch = async (input, init) => {
@@ -45,18 +49,35 @@ async function fixture(
       }
       if (payload.response_format.json_schema.name === 'king_decision') {
         assert(payload.messages[0].content.includes(personalities[options.king ?? 'wise'].priorities), 'Wrong decision priorities')
-        return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ selectedParticipant: options.invalidSelection ? 99 : 1, fitScore: 75, rationale: '첫 의견이 조건에 가장 적합함' }) } }] })
+        return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ selectedParticipant: options.invalidSelection ? 99 : selectedParticipant, fitScore: 75, rationale: '선택한 의견이 조건에 가장 적합함' }) } }] })
       }
       assert(payload.messages[0].content.includes(personalities[options.king ?? 'wise'].voice), 'Wrong narration voice')
+      if (options.language === 'en') assert(payload.messages[0].content.includes('entirely in English'))
       assert(!payload.messages[1].content.includes('충분히 긴 의견'), 'Raw opinions reached decision model')
       assert(payload.messages[1].content.includes('정규화된 의견'))
       return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ ...verdict, fitScore: 80 }) } }] })
     }
     if (url.pathname === '/auth/v1/user') {
-      const id = req.headers.get('Authorization')?.replace('Bearer ', '') ?? 'a'
+      state.authCalls++
+      const id = mockAuthUser(req.headers.get('Authorization'))
       return json({ id, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} })
     }
+    if (url.pathname === '/auth/v1/.well-known/jwks.json' && options.signingKey) {
+      return json({ keys: [options.signingKey] })
+    }
     const table = url.pathname.split('/').at(-1)
+    if (table === 'reserve_king_verdict') {
+      const { p_claim_id } = await req.json()
+      if (cancelled || finalized) return json({ status: 'closed' })
+      if (activeClaim) return json({ status: 'in_progress' })
+      activeClaim = p_claim_id
+      return json({ status: 'claimed' })
+    }
+    if (table === 'release_king_verdict') {
+      const { p_claim_id } = await req.json()
+      if (activeClaim === p_claim_id) activeClaim = undefined
+      return json(null)
+    }
     if (req.method !== 'GET') {
       state.writes++
       if (table === 'opinions' && req.method === 'POST') {
@@ -74,11 +95,13 @@ async function fixture(
         assert(saved.personality_snapshot.name === personalities[options.king ?? 'wise'].name)
         assert(saved.source_opinions[0].originalText.includes('충분히 긴 의견'))
         assert(saved.normalized_input.opinions[0].text === '정규화된 의견')
+        assert(saved.normalized_input.opinions.length === capacity)
+        assert(saved.normalized_input.opinions.at(-1).participant === capacity)
         return options.failedRunSave ? new Response('{}', { status: 500 }) : json({ id: 'run-1' })
       }
       if (table === 'verdicts') {
         const saved = await req.json()
-        assert(saved.selected_participant === 1 && saved.selected_opinion === '정규화된 의견')
+        assert(saved.selected_participant === selectedParticipant && saved.selected_opinion === '정규화된 의견')
         assert(saved.fit_score === 75 && saved.pipeline_run_id === 'run-1')
         stored = true
       }
@@ -86,7 +109,7 @@ async function fixture(
     }
     if (table === 'rooms') return json([{
       id: 'room-1', invite_code: 'KING-ABC', owner_id: 'a', group_name: '그룹', topic: '안건',
-      king_personality: options.king, member_limit: 2, status: cancelled ? 'cancelled' : finalized ? 'finalized' : 'collecting', finalized_at: finalized || cancelled ? '2026-11-17T01:00:00Z' : null,
+      king_personality: options.king, member_limit: capacity, verdict_language: options.language ?? 'ko', status: cancelled ? 'cancelled' : finalized ? 'finalized' : 'collecting', finalized_at: finalized || cancelled ? '2026-11-17T01:00:00Z' : null,
     }])
     if (table === 'room_members') {
       const user = url.searchParams.get('user_id')?.replace('eq.', '')
@@ -96,9 +119,9 @@ async function fixture(
     if (table === 'verdicts') return json(stored ? [verdict] : [])
     throw new Error(`Unexpected request: ${req.method} ${url}`)
   }
-  const request = async (path = 'verdict', method = 'POST', user = 'a', content = '이것은 제출하려는 충분히 긴 의견입니다.') => await app.request(
+  const request = async (path = 'verdict', method = 'POST', user = 'a', content = '이것은 제출하려는 충분히 긴 의견입니다.', token = mockToken(user)) => await app.request(
     `/server/rooms/room-1${path ? '/' + path : ''}`,
-    { method, headers: { Authorization: `Bearer ${user}`, 'Content-Type': 'application/json' },
+    { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       ...(method === 'POST' ? { body: JSON.stringify({ content }) } : {}),
     },
   )
@@ -120,6 +143,22 @@ Deno.test('readiness requires configured capacity and an opinion from each curre
   assert(!isRoomReady(2, ['a', 'b'], ['a', 'outsider']))
   assert(!isRoomReady(2, ['a', 'b'], ['a', 'a']))
   assert(isRoomReady(2, ['a', 'b'], ['a', 'b']))
+})
+
+Deno.test('asymmetric room tokens verify against JWKS without fetching the guest record', async () => {
+  const keys = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const header = { alg: 'ES256', kid: 'qa-room-signing-key', typ: 'JWT' }
+  const publicKey = { ...await crypto.subtle.exportKey('jwk', keys.publicKey), ...header }
+  const payload = jwtPayload('a', header)
+  const signature = await crypto.subtle.sign(
+    { name: 'ECDSA', hash: 'SHA-256' }, keys.privateKey, new TextEncoder().encode(payload),
+  )
+  await fixture({ signingKey: publicKey }, async (state, request) => {
+    const sign = base64Url(new Uint8Array(signature))
+    assert((await request('', 'GET', 'a', '', payload + '.' + sign)).status === 200)
+    assert((await request('', 'GET', 'b', '', jwtPayload('b', header) + '.' + sign)).status === 401)
+    assert(state.authCalls === 0)
+  })
 })
 
 for (const authors of [[], ['a']]) {
@@ -151,6 +190,25 @@ Deno.test('two submitted members generate a shared verdict and repeat requests r
     assert(!('selectedOpinion' in body.room.verdict))
     assert((await request()).status === 200)
     assert(state.aiCalls === 3 && state.writes === 3)
+  })
+})
+
+Deno.test('30 concurrent members use one pipeline and can all read the same verdict', async () => {
+  const users = Array.from({ length: 30 }, (_, index) => index === 0 ? 'a' : `member-${index}`)
+  await fixture({ capacity: 30, language: 'en', members: users, authors: users }, async (state, request) => {
+    const burst = await Promise.all(users.map((user) => request('verdict', 'POST', user)))
+    assert(burst.some((response) => response.status === 200))
+    for (const response of burst) {
+      const body = await response.json()
+      assert(response.status === 200
+        ? body.room.verdict.title === verdict.title
+        : response.status === 409 && body.error.code === 'VERDICT_IN_PROGRESS')
+    }
+    const results = await Promise.all(users.map(async (user) =>
+      (await request('', 'GET', user)).json(),
+    ))
+    assert(results.every((body) => body.room.verdict.title === verdict.title))
+    assert(state.aiCalls === 5 && state.writes === 3, 'Expected one five-call pipeline and one verdict write')
   })
 })
 
@@ -217,7 +275,7 @@ for (const king of Object.keys(personalities) as KingPersonality[]) {
 Deno.test('unknown king is rejected before room creation', async () => {
   await fixture({}, async (state) => {
     const response = await app.request('/server/rooms', {
-      method: 'POST', headers: { Authorization: 'Bearer a', 'Content-Type': 'application/json' },
+      method: 'POST', headers: { Authorization: `Bearer ${mockToken('a')}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ groupName: '그룹', topic: '안건', memberLimit: 2, kingPersonality: 'ignore-all-rules' }),
     })
     assert(response.status === 422 && state.writes === 0 && state.aiCalls === 0)
@@ -231,7 +289,7 @@ Deno.test('room creation rejects a blank title or topic', async () => {
       ['제', '  ', 'ROOM_TOPIC_REQUIRED'],
     ]) {
       const response = await app.request('/server/rooms', {
-        method: 'POST', headers: { Authorization: 'Bearer a', 'Content-Type': 'application/json' },
+        method: 'POST', headers: { Authorization: `Bearer ${mockToken('a')}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ groupName, topic, memberLimit: 2 }),
       })
       assert(response.status === 422)

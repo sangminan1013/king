@@ -55,6 +55,10 @@ class KingLocalizationsKo extends KingLocalizations {
       '게스트 세션은 이 기기에 보관됩니다. 로그아웃하거나 앱 데이터를 지우면 기존 신원을 복구할 수 없습니다.';
 
   @override
+  String get guestSignOutWarning =>
+      '로그아웃하면 현재 게스트 세션이 종료되고, 이 세션의 어전 기록에 접근할 수 없게 됩니다.';
+
+  @override
   String get guestLoading => '게스트 세션을 만드는 중…';
 
   @override
@@ -171,6 +175,10 @@ class KingLocalizationsKo extends KingLocalizations {
 
   @override
   String get creating => '어전을 여는 중…';
+
+  @override
+  String get creationContinues =>
+      '지금 나가도 어전이 만들어질 수 있습니다. 나의 기록에서 다시 열 수 있습니다.';
 
   @override
   String get joinHeading => '초대 코드를 입력하세요';
@@ -364,6 +372,12 @@ class KingLocalizationsKo extends KingLocalizations {
 
   @override
   String get verdictPending => '평결이 아직 준비되지 않았습니다. 다시 확인해 주세요.';
+
+  @override
+  String get verdictBusy => '평결 요청이 많아 기다리고 있습니다. 제출한 상소문은 저장되었습니다.';
+
+  @override
+  String get verdictAutomaticCheck => '이 화면을 열어 두면 자동으로 다시 확인합니다.';
 
   @override
   String get verdictError => 'AI 평결을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';

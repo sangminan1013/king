@@ -1,3 +1,5 @@
+import { ModelRateLimit } from './model_rate_limit.ts'
+
 // Server-only: raw input is never sent directly to the decision model.
 export const preprocessingModel = () =>
   Deno.env.get('KING_PREPROCESS_MODEL')?.trim() || 'openai/gpt-4o-mini'
@@ -51,6 +53,27 @@ export function parsePreprocessing(raw: string, count: number): NormalizedInput 
 }
 
 export async function preprocessInput(apiKey: string, topic: string, opinions: string[]): Promise<NormalizedInput> {
+  const batchSize = 10
+  const outcomes = await Promise.allSettled(
+    Array.from({ length: Math.max(1, Math.ceil(opinions.length / batchSize)) }, (_, index) =>
+      preprocessBatch(apiKey, topic, opinions.slice(index * batchSize, (index + 1) * batchSize)),
+    ),
+  )
+  const failures = outcomes.filter((outcome) => outcome.status === 'rejected')
+  if (failures.length) {
+    throw (failures.find((failure) => failure.reason instanceof ModelRateLimit) ?? failures[0]).reason
+  }
+  const batches = outcomes.flatMap((outcome) => outcome.status === 'fulfilled' ? [outcome.value] : [])
+  return {
+    topic: batches[0].topic,
+    opinions: batches.flatMap((batch, index) => batch.opinions.map((opinion) => ({
+      ...opinion,
+      participant: index * batchSize + opinion.participant,
+    }))),
+  }
+}
+
+async function preprocessBatch(apiKey: string, topic: string, opinions: string[]): Promise<NormalizedInput> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 25_000)
   try {
@@ -73,6 +96,7 @@ export async function preprocessInput(apiKey: string, topic: string, opinions: s
         ],
       }),
     })
+    if (response.status === 429) throw new ModelRateLimit(response)
     if (!response.ok) throw new Error(`Preprocessing request failed: ${response.status}`)
     const body = await response.json()
     const choice = body?.choices?.[0]

@@ -1,0 +1,5 @@
+{
+  "elapsedMs": 15287,
+  "outcome": "- button \"Back\"\n- text: Enter the Royal Court\n- button \"Home\"\n- group:\n  - text: Enter your invitation code Enter the 4-character lowercase letter-and-number code shared by the host. Invitation code\n  - textbox \"e.g. ab7x\": zzzz\n  - text: 4-character codes are not case-sensitive.\n  - button \"Enter the Royal Court\"\n  - text: Could not reach the server. Check your connection. Your name and account details are private.",
+  "retry": "- button \"Back\"\n- text: Enter the Royal Court\n- button \"Home\"\n- group:\n  - text: Enter your invitation code Enter the 4-character lowercase letter-and-number code shared by the host. Invitation code\n  - textbox \"e.g. ab7x\": zzzz\n  - text: 4-character codes are not case-sensitive.\n  - button \"Enter the Royal Court\"\n  - text: The court could not be found. Your name and account details are private."
+}

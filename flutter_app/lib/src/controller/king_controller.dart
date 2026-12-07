@@ -11,6 +11,11 @@ class KingController extends ChangeNotifier {
   KingController({KingApiService? api}) : _api = api ?? KingApiService();
 
   final KingApiService _api;
+  static const maxMembers = 30;
+
+  final Map<String, String> _drafts = {};
+  int _roomContext = 0;
+  int _roomActionVersion = 0;
 
   String groupName = DemoData.groupName;
   String topic = DemoData.topic;
@@ -26,6 +31,7 @@ class KingController extends ChangeNotifier {
   bool hasSubmitted = false;
   AiVerdict? verdict;
   String? verdictError;
+  Duration? verdictRetryAfter;
   String? roomError;
   bool isGeneratingVerdict = false;
   bool isSavingRecord = false;
@@ -37,14 +43,16 @@ class KingController extends ChangeNotifier {
   Future<List<RoomListEntry>> listMyRooms({int offset = 0}) =>
       _api.listMyRooms(offset: offset);
 
-  Future<bool> openRoom(String id) => _runRoomAction(() async {
+  Future<bool> openRoom(String id) => _runRoomAction((roomContext) async {
         final snapshot = await _api.getRoom(id);
         if (snapshot.status == "finalized" && snapshot.verdict == null) {
           throw const KingApiException("ui:verdictMissing");
         }
-        opinion = "";
-        verdictError = null;
-        _apply(snapshot);
+        if (roomContext == _roomContext) {
+          verdictError = null;
+          verdictRetryAfter = null;
+          _apply(snapshot);
+        }
       });
 
   void updateGroupName(String value) {
@@ -64,30 +72,39 @@ class KingController extends ChangeNotifier {
   }
 
   void changeMemberLimit(int delta) {
-    memberLimit = (memberLimit + delta).clamp(2, 12).toInt();
+    memberLimit = (memberLimit + delta).clamp(2, maxMembers).toInt();
     notifyListeners();
   }
 
   void updateOpinion(String value) {
     opinion = value;
+    if (roomId case final id? when !hasSubmitted && !isCancelled) {
+      if (value.isEmpty) {
+        _drafts.remove(id);
+      } else {
+        _drafts[id] = value;
+      }
+    }
     notifyListeners();
   }
 
-  Future<bool> createRoom() async {
-    return _runRoomAction(() async {
+  Future<bool> createRoom({String languageCode = "ko"}) async {
+    return _runRoomAction((roomContext) async {
       final snapshot = await _api.createRoom(
         groupName: groupName,
         topic: topic,
         memberLimit: memberLimit,
         kingPersonality: kingPersonality.id,
+        languageCode: languageCode,
       );
-      _apply(snapshot);
+      if (roomContext == _roomContext) _apply(snapshot);
     });
   }
 
   Future<bool> joinRoom(String code) async {
-    return _runRoomAction(() async {
-      _apply(await _api.joinRoom(normalizeInviteCode(code)));
+    return _runRoomAction((roomContext) async {
+      final snapshot = await _api.joinRoom(normalizeInviteCode(code));
+      if (roomContext == _roomContext) _apply(snapshot);
     });
   }
 
@@ -99,9 +116,9 @@ class KingController extends ChangeNotifier {
   Future<bool> cancelRoom() async {
     final id = roomId;
     if (id == null || !canCancelRoom) return false;
-    return _runRoomAction(() async {
+    return _runRoomAction((roomContext) async {
       final snapshot = await _api.cancelRoom(id);
-      if (roomId != id) return;
+      if (roomContext != _roomContext || roomId != id) return;
       _apply(snapshot);
       if (!isCancelled) throw const KingApiException("ui:cancelRoomError");
     });
@@ -112,12 +129,32 @@ class KingController extends ChangeNotifier {
       memberCount == memberLimit &&
       submittedCount == memberLimit;
 
-  Future<bool> refreshRoom() async {
+  Future<bool> refreshRoom({bool background = false}) async {
     final id = roomId;
     if (id == null) return false;
-    return _runRoomAction(() async {
+    if (background) {
+      if (isRoomBusy || isGeneratingVerdict || isSavingRecord) return false;
+      final roomContext = _roomContext;
+      final actionVersion = _roomActionVersion;
+      try {
+        final snapshot = await _api.getRoom(id);
+        if (roomContext != _roomContext ||
+            actionVersion != _roomActionVersion ||
+            roomId != id ||
+            isGeneratingVerdict ||
+            isSavingRecord) {
+          return false;
+        }
+        _apply(snapshot);
+        notifyListeners();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+    return _runRoomAction((roomContext) async {
       final snapshot = await _api.getRoom(id);
-      if (roomId == id) _apply(snapshot);
+      if (roomContext == _roomContext && roomId == id) _apply(snapshot);
     });
   }
 
@@ -125,17 +162,26 @@ class KingController extends ChangeNotifier {
 
   Future<void> submitOpinion() async {
     final id = roomId;
-    if (id == null || isCancelled || !hasMinimumOpinionLength || hasSubmitted || isRoomBusy) {
+    if (id == null ||
+        isCancelled ||
+        !hasMinimumOpinionLength ||
+        hasSubmitted ||
+        isRoomBusy) {
       return;
     }
-    await _runRoomAction(() async {
+    await _runRoomAction((roomContext) async {
       try {
-        _apply(await _api.submitOpinion(id, opinion.trim()));
+        final snapshot = await _api.submitOpinion(id, opinion.trim());
+        if (roomContext == _roomContext && roomId == id) _apply(snapshot);
       } on KingApiException catch (error) {
-        if (error.displayKey != "server:ROOM_CLOSED") rethrow;
+        if (error.displayKey != "server:ROOM_CLOSED" &&
+            error.displayKey != "server:ALREADY_SUBMITTED") {
+          rethrow;
+        }
         final room = await _api.getRoom(id);
-        if (roomId == id) _apply(room);
-        if (!isCancelled) rethrow;
+        if (roomContext != _roomContext || roomId != id) return;
+        _apply(room);
+        if (!isCancelled && !hasSubmitted) rethrow;
       }
     });
   }
@@ -143,14 +189,16 @@ class KingController extends ChangeNotifier {
   Future<bool> generateVerdict() async {
     final id = roomId;
     if (id == null || isGeneratingVerdict) return false;
+    final roomContext = _roomContext;
     isGeneratingVerdict = true;
     verdictError = null;
+    verdictRetryAfter = null;
     notifyListeners();
     try {
       // Always confirm readiness against the server, even if a caller bypasses
       // the waiting screen or the last local snapshot is out of date.
       final snapshot = await _api.getRoom(id);
-      if (roomId != id) return false;
+      if (roomContext != _roomContext || roomId != id) return false;
       _apply(snapshot);
       if (isCancelled) return false;
       if (roomStatus != "finalized" && !allOpinionsSubmitted) {
@@ -163,7 +211,7 @@ class KingController extends ChangeNotifier {
         return false;
       }
       final generated = await _api.generateVerdict(id);
-      if (roomId != id) return false;
+      if (roomContext != _roomContext || roomId != id) return false;
       _apply(generated);
       if (verdict == null) {
         verdictError = "ui:verdictPending";
@@ -171,14 +219,22 @@ class KingController extends ChangeNotifier {
       }
       return true;
     } on KingApiException catch (error) {
-      verdictError = error.displayKey ?? error.message;
+      if (roomContext == _roomContext) {
+        if (error.displayKey == "server:VERDICT_BUSY") {
+          verdictRetryAfter = error.retryAfter ?? const Duration(seconds: 15);
+        } else {
+          verdictError = error.displayKey ?? error.message;
+        }
+      }
       return false;
     } catch (_) {
-      verdictError = "ui:verdictError";
+      if (roomContext == _roomContext) verdictError = "ui:verdictError";
       return false;
     } finally {
-      isGeneratingVerdict = false;
-      notifyListeners();
+      if (roomContext == _roomContext) {
+        isGeneratingVerdict = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -188,30 +244,39 @@ class KingController extends ChangeNotifier {
     if (id == null || verdict == null || !isOwner || isSavingRecord) {
       return false;
     }
+    final roomContext = _roomContext;
     roomError = null;
     isSavingRecord = true;
     notifyListeners();
     try {
       final snapshot = await _api.finalizeRoom(id);
-      if (roomId != id) return false;
+      if (roomContext != _roomContext || roomId != id) return false;
       _apply(snapshot);
       if (!isRecordSaved) {
         roomError = "ui:finalizeUnconfirmed";
       }
       return isRecordSaved;
     } on KingApiException catch (error) {
-      roomError = error.displayKey ?? error.message;
+      if (roomContext == _roomContext) {
+        roomError = error.displayKey ?? error.message;
+      }
       return false;
     } catch (_) {
-      roomError = "ui:finalizeError";
+      if (roomContext == _roomContext) roomError = "ui:finalizeError";
       return false;
     } finally {
-      isSavingRecord = false;
-      notifyListeners();
+      if (roomContext == _roomContext) {
+        isSavingRecord = false;
+        notifyListeners();
+      }
     }
   }
 
   void startAnotherDecision() {
+    _roomContext++;
+    isRoomBusy = false;
+    isGeneratingVerdict = false;
+    isSavingRecord = false;
     kingPersonality = KingPersonality.wise;
     topic = "";
     opinion = "";
@@ -224,6 +289,7 @@ class KingController extends ChangeNotifier {
     isOwner = false;
     verdict = null;
     verdictError = null;
+    verdictRetryAfter = null;
     roomError = null;
     isRecordSaved = false;
     finalizedAt = null;
@@ -231,37 +297,50 @@ class KingController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void reset() {
+  void reset({bool clearDrafts = false}) {
+    if (clearDrafts) _drafts.clear();
     groupName = DemoData.groupName;
     topic = DemoData.topic;
     memberLimit = 5;
     startAnotherDecision();
   }
 
-  Future<bool> _runRoomAction(Future<void> Function() action) async {
+  Future<bool> _runRoomAction(Future<void> Function(int) action) async {
     if (isRoomBusy) return false;
+    final roomContext = _roomContext;
+    _roomActionVersion++;
     isRoomBusy = true;
     roomError = null;
     notifyListeners();
     try {
-      await action();
-      return true;
+      await action(roomContext);
+      return roomContext == _roomContext;
     } on KingApiException catch (error) {
-      roomError = error.displayKey ?? error.message;
+      if (roomContext == _roomContext) {
+        roomError = error.displayKey ?? error.message;
+      }
       return false;
     } catch (_) {
-      roomError = "ui:networkError";
+      if (roomContext == _roomContext) roomError = "ui:networkError";
       return false;
     } finally {
-      isRoomBusy = false;
-      notifyListeners();
+      if (roomContext == _roomContext) {
+        isRoomBusy = false;
+        notifyListeners();
+      }
     }
   }
 
   void _apply(RoomSnapshot snapshot) {
     // Ignore a stale refresh or verdict response that raced with cancellation.
-    if (isCancelled && roomId == snapshot.id && snapshot.status != "cancelled") {
+    if (isCancelled &&
+        roomId == snapshot.id &&
+        snapshot.status != "cancelled") {
       return;
+    }
+    if (roomId != snapshot.id) opinion = _drafts[snapshot.id] ?? "";
+    if (snapshot.hasSubmitted || snapshot.status != "collecting") {
+      _drafts.remove(snapshot.id);
     }
     kingPersonality = KingPersonality.fromId(snapshot.kingPersonality);
     finalizedAt = snapshot.finalizedAt;
