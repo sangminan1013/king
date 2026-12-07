@@ -17,6 +17,8 @@ On your Android phone, tap **Download for Android** above and open `KING-android
 
 This is a preview distributed through [GitHub Releases](https://github.com/sangminan1013/king/releases/tag/android-v0.1.0-preview.4). It connects to the app's configured Supabase backend, so an internet connection is required.
 
+Preview 4 uses a different signing certificate from preview 3, so Android requires a fresh installation. Removing a previous preview clears its local guest session, which can make its court records inaccessible.
+
 ## How to use KING
 
 1. **Create a room.** The host sets the topic, group size, and king. With the updated backend, a room supports 2 to 30 people, including the host.
