@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 
 import "../../l10n/strings.dart";
@@ -19,16 +21,41 @@ class ResultScreen extends StatefulWidget {
 }
 
 class _ResultScreenState extends State<ResultScreen> {
+  Timer? _confirmationTimer;
+
+  void _checkConfirmation() {
+    final controller = widget.controller;
+    if (ModalRoute.of(context)?.isCurrent == true && !controller.isRoomBusy) {
+      unawaited(controller.refreshRoom());
+    }
+  }
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(refresh);
+    final controller = widget.controller;
+    if (!controller.isOwner && !controller.isRecordSaved &&
+        !controller.isCancelled && controller.verdict != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _confirmationTimer != null) _checkConfirmation();
+      });
+      _confirmationTimer = Timer.periodic(
+        const Duration(seconds: 5), (_) => _checkConfirmation(),
+      );
+    }
   }
 
-  void refresh() => setState(() {});
+  void refresh() {
+    if (widget.controller.isRecordSaved || widget.controller.isCancelled) {
+      _confirmationTimer?.cancel();
+      _confirmationTimer = null;
+    }
+    setState(() {});
+  }
 
   @override
   void dispose() {
+    _confirmationTimer?.cancel();
     widget.controller.removeListener(refresh);
     super.dispose();
   }
@@ -39,7 +66,9 @@ class _ResultScreenState extends State<ResultScreen> {
     final controller = widget.controller;
     return RoyalScaffold(
       title: l.verdict,
-      child: controller.verdict == null
+      child: controller.isCancelled
+          ? CancelledRoomNotice(topic: controller.topic)
+          : controller.verdict == null
           ? _VerdictError(
               message: l.verdictUnavailable,
               onRetry: () => Navigator.of(context).maybePop(),
@@ -207,20 +236,7 @@ class _VerdictContent extends StatelessWidget {
         if (!controller.isOwner && !controller.isRecordSaved) ...[
           const SizedBox(height: 12),
           Text(l.waitingHost, textAlign: TextAlign.center),
-          RoyalButton(
-              label: l.checkFinalization,
-              style: RoyalButtonStyle.ghost,
-              onPressed: controller.isRoomBusy
-                  ? null
-                  : () async {
-                      await controller.refreshRoom();
-                      if (!context.mounted) return;
-                      if (controller.isRecordSaved) {
-                        Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) =>
-                                SummaryScreen(controller: controller)));
-                      }
-                    }),
+
         ],
         const SizedBox(height: 18),
         Text(

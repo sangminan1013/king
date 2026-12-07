@@ -41,7 +41,7 @@ class _WaitingScreenState extends State<WaitingScreen> {
   }
 
   Future<void> checkStatus() async {
-    if (checking || leaving) return;
+    if (checking || leaving || widget.controller.isCancelled) return;
     setState(() => checking = true);
     final controller = widget.controller;
     try {
@@ -51,7 +51,7 @@ class _WaitingScreenState extends State<WaitingScreen> {
       }
       if (controller.roomStatus == "finalized" && controller.verdict != null) {
         showResult(archived: true);
-      } else if (controller.hasSubmitted && controller.allOpinionsSubmitted) {
+      } else if (!controller.isCancelled && controller.hasSubmitted && controller.allOpinionsSubmitted) {
         final ready = await controller.generateVerdict();
         if (mounted && ready && ModalRoute.of(context)?.isCurrent == true) {
           showResult(archived: controller.roomStatus == "finalized");
@@ -77,6 +77,12 @@ class _WaitingScreenState extends State<WaitingScreen> {
     final l = context.strings;
     final controller = widget.controller;
     final error = controller.roomError ?? controller.verdictError;
+    if (controller.isCancelled) {
+      return RoyalScaffold(
+        title: l.deliberation,
+        child: CancelledRoomNotice(topic: controller.topic),
+      );
+    }
     return RoyalScaffold(
       title: l.deliberation,
       kicker:
@@ -137,6 +143,7 @@ class _WaitingScreenState extends State<WaitingScreen> {
           ),
           const SizedBox(height: 24),
           InviteCodeTile(code: controller.roomCode),
+          if (controller.canCancelRoom) CancelRoomButton(controller: controller),
           if (controller.hasSubmitted &&
               controller.opinion.trim().isNotEmpty) ...[
             const SizedBox(height: 16),

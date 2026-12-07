@@ -4,6 +4,7 @@ import "../../l10n/strings.dart";
 
 import "../controller/king_controller.dart";
 import "../data/demo_data.dart";
+import "../models/king_personality.dart";
 import "../theme/king_theme.dart";
 import "../widgets/royal_widgets.dart";
 import "room_screen.dart";
@@ -30,6 +31,40 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
   }
 
   bool initializedFields = false;
+
+  void showWarGreymon() {
+    widget.controller.selectKing(KingPersonality.wise);
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        final l = context.strings;
+        return AlertDialog(
+          title: Text(l.warGreymon),
+          scrollable: true,
+          content: TweenAnimationBuilder<double>(
+            tween: Tween(begin: .72, end: 1),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 550),
+            curve: Curves.easeOutBack,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: Text(
+              l.warGreymonDeclaration,
+              textAlign: TextAlign.center,
+              style: KingTheme.decisionSummary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -155,9 +190,8 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
           const SizedBox(height: 12),
           KingPicker(
             selected: widget.controller.kingPersonality,
-            onSelected: widget.controller.isRoomBusy
-                ? null
-                : widget.controller.selectKing,
+            onWarGreymon: busy ? null : showWarGreymon,
+            onSelected: busy ? null : widget.controller.selectKing,
           ),
           const SizedBox(height: 20),
           Container(
@@ -182,7 +216,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
             ),
           ),
           const SizedBox(height: 23),
-          if (!canCreate) ...[
+          if (titleMissing || topicMissing) ...[
             Semantics(
               liveRegion: true,
               child: Text(
@@ -205,7 +239,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
                     widget.controller.updateTopic(topicController.text);
                     final created = await widget.controller.createRoom();
                     if (!context.mounted || !created) return;
-                    await Navigator.of(context).push(
+                    Navigator.of(context).pushReplacement(
                       MaterialPageRoute<void>(
                         builder: (_) =>
                             RoomScreen(controller: widget.controller),

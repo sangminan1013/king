@@ -123,6 +123,33 @@ class KingLocalizationsKo extends KingLocalizations {
   String get chooseKing => '왕 선택';
 
   @override
+  String get warGreymon => '워그레이몬';
+
+  @override
+  String get cancelRoom => '안건 강제 종료';
+
+  @override
+  String get cancelRoomPrompt =>
+      '이 안건을 종료하면 의견 제출과 입장이 중단됩니다. 종료한 안건은 다시 열 수 없습니다.';
+
+  @override
+  String get cancelledStatus => '종료된 안건';
+
+  @override
+  String get cancelledRoomNotice => '방장이 이 안건을 강제로 종료했습니다.';
+
+  @override
+  String get cancelRoomError => '안건을 종료하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String cancelledAt(String date) {
+    return '종료 시각: $date';
+  }
+
+  @override
+  String get warGreymonDeclaration => '나는 나보다 약한 사람의 말은 듣지 않는다!';
+
+  @override
   String get chooseKingDescription => '왕마다 중요하게 여기는 기준과 말투가 다릅니다.';
 
   @override
@@ -257,9 +284,6 @@ class KingLocalizationsKo extends KingLocalizations {
 
   @override
   String get waitingHost => '방장의 결정 확정을 기다리고 있습니다.';
-
-  @override
-  String get checkFinalization => '확정 상태 확인';
 
   @override
   String get reviewVerdict =>

@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
 import "../../l10n/strings.dart";
+import "../controller/king_controller.dart";
 import "../models/king_personality.dart";
 import "../theme/king_theme.dart";
 import "court_art.dart";
@@ -231,10 +232,13 @@ class _ScrollEdge extends StatelessWidget {
 
 class KingPicker extends StatelessWidget {
   const KingPicker(
-      {required this.selected, required this.onSelected, super.key});
+      {required this.selected, required this.onSelected,
+      required this.onWarGreymon, super.key});
 
   final KingPersonality selected;
   final ValueChanged<KingPersonality>? onSelected;
+
+  final VoidCallback? onWarGreymon;
 
   @override
   Widget build(BuildContext context) {
@@ -249,7 +253,7 @@ class KingPicker extends StatelessWidget {
             builder: (context, constraints) {
               const gap = 8.0;
               final columns = constraints.maxWidth >= 500
-                  ? 5
+                  ? 6
                   : constraints.maxWidth >= 330
                       ? 3
                       : 2;
@@ -271,6 +275,30 @@ class KingPicker extends StatelessWidget {
                             onSelected == null ? null : () => onSelected!(king),
                       ),
                     ),
+                  SizedBox(
+                    width: tileWidth,
+                    child: OutlinedButton(
+                      style: _kingTileStyle(selected: false),
+                      onPressed: onWarGreymon,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Image.asset(
+                              "assets/portraits/war_greymon.png",
+                              width: 55,
+                              height: 55,
+                              fit: BoxFit.cover,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(l.warGreymon, textAlign: TextAlign.center),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               );
             },
@@ -292,6 +320,17 @@ class KingPicker extends StatelessWidget {
   }
 }
 
+ButtonStyle _kingTileStyle({required bool selected}) => OutlinedButton.styleFrom(
+      padding: const EdgeInsets.fromLTRB(5, 8, 5, 8),
+      backgroundColor: selected ? KingColors.paperDeep : KingColors.paper,
+      foregroundColor: KingColors.burgundyDark,
+      side: BorderSide(
+        color: selected ? KingColors.burgundy : KingColors.gold,
+        width: selected ? 1.5 : 1,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+    );
+
 class _KingPortraitTile extends StatelessWidget {
   const _KingPortraitTile({
     required this.king,
@@ -311,16 +350,7 @@ class _KingPortraitTile extends StatelessWidget {
     return Semantics(
       selected: selected,
       child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.fromLTRB(5, 8, 5, 8),
-          backgroundColor: selected ? KingColors.paperDeep : KingColors.paper,
-          foregroundColor: KingColors.burgundyDark,
-          side: BorderSide(
-            color: selected ? KingColors.burgundy : KingColors.gold,
-            width: selected ? 1.5 : 1,
-          ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-        ),
+        style: _kingTileStyle(selected: selected),
         onPressed: onPressed,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -527,4 +557,78 @@ class _InviteCodeTileState extends State<InviteCodeTile> {
       ),
     );
   }
+}
+
+class CancelRoomButton extends StatelessWidget {
+  const CancelRoomButton({required this.controller, super.key});
+
+  final KingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.strings;
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.error,
+      ),
+      onPressed: controller.isRoomBusy
+          ? null
+          : () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: Text(l.cancelRoom),
+                  content: Text(l.cancelRoomPrompt),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      child: Text(l.cancelRoom),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed != true || !context.mounted) return;
+              final cancelled = await controller.cancelRoom();
+              if (!cancelled && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(context.strings.errorMessage(
+                    controller.roomError ?? l.cancelRoomError,
+                  )),
+                ));
+              }
+            },
+      child: Text(l.cancelRoom),
+    );
+  }
+}
+
+class CancelledRoomNotice extends StatelessWidget {
+  const CancelledRoomNotice({required this.topic, super.key});
+
+  final String topic;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: RoyalPanel(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(context.strings.cancelledStatus,
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 10),
+                Text(topic, textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text(context.strings.cancelledRoomNotice,
+                    textAlign: TextAlign.center),
+              ],
+            ),
+          ),
+        ),
+      );
 }

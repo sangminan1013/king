@@ -66,7 +66,7 @@ The Flutter app uses Supabase anonymous authentication and calls a Supabase Edge
 
 ## Run locally
 
-**Prerequisites:** Git LFS, the Flutter SDK, and Chrome for the quick start below. Check the `sdks` section at the end of the [Flutter lockfile](flutter_app/pubspec.lock) for version requirements.
+**Prerequisites:** Git LFS, Flutter 3.47 or newer with Dart 3.13 or newer (Dart 3.x), and Chrome for the quick start below. Check the `sdks` section at the end of the [Flutter lockfile](flutter_app/pubspec.lock) for version requirements.
 
 ```bash
 git clone https://github.com/sangminan1013/king.git

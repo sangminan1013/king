@@ -320,6 +320,54 @@ abstract class KingLocalizations {
   /// **'Choose Your King'**
   String get chooseKing;
 
+  /// No description provided for @warGreymon.
+  ///
+  /// In en, this message translates to:
+  /// **'WarGreymon'**
+  String get warGreymon;
+
+  /// No description provided for @cancelRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'End Council'**
+  String get cancelRoom;
+
+  /// No description provided for @cancelRoomPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending this council stops new participants and submissions. The council cannot be reopened.'**
+  String get cancelRoomPrompt;
+
+  /// No description provided for @cancelledStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended Council'**
+  String get cancelledStatus;
+
+  /// No description provided for @cancelledRoomNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The host ended this council.'**
+  String get cancelledRoomNotice;
+
+  /// No description provided for @cancelRoomError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not end the council. Please try again.'**
+  String get cancelRoomError;
+
+  /// No description provided for @cancelledAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended: {date}'**
+  String cancelledAt(String date);
+
+  /// No description provided for @warGreymonDeclaration.
+  ///
+  /// In en, this message translates to:
+  /// **'I don\'t listen to anyone weaker than me!'**
+  String get warGreymonDeclaration;
+
   /// No description provided for @chooseKingDescription.
   ///
   /// In en, this message translates to:
@@ -565,12 +613,6 @@ abstract class KingLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for the host to confirm the decision.'**
   String get waitingHost;
-
-  /// No description provided for @checkFinalization.
-  ///
-  /// In en, this message translates to:
-  /// **'Check Confirmation'**
-  String get checkFinalization;
 
   /// No description provided for @reviewVerdict.
   ///

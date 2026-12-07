@@ -137,6 +137,34 @@ class KingLocalizationsEn extends KingLocalizations {
   String get chooseKing => 'Choose Your King';
 
   @override
+  String get warGreymon => 'WarGreymon';
+
+  @override
+  String get cancelRoom => 'End Council';
+
+  @override
+  String get cancelRoomPrompt =>
+      'Ending this council stops new participants and submissions. The council cannot be reopened.';
+
+  @override
+  String get cancelledStatus => 'Ended Council';
+
+  @override
+  String get cancelledRoomNotice => 'The host ended this council.';
+
+  @override
+  String get cancelRoomError => 'Could not end the council. Please try again.';
+
+  @override
+  String cancelledAt(String date) {
+    return 'Ended: $date';
+  }
+
+  @override
+  String get warGreymonDeclaration =>
+      'I don\'t listen to anyone weaker than me!';
+
+  @override
   String get chooseKingDescription =>
       'Each king weighs different priorities and speaks in a distinct voice.';
 
@@ -284,9 +312,6 @@ class KingLocalizationsEn extends KingLocalizations {
 
   @override
   String get waitingHost => 'Waiting for the host to confirm the decision.';
-
-  @override
-  String get checkFinalization => 'Check Confirmation';
 
   @override
   String get reviewVerdict =>

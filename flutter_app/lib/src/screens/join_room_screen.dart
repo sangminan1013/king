@@ -3,6 +3,7 @@ import "package:flutter/material.dart";
 import "../../l10n/strings.dart";
 
 import "../controller/king_controller.dart";
+import "../models/invite_code.dart";
 import "../theme/king_theme.dart";
 import "../widgets/royal_widgets.dart";
 import "room_screen.dart";
@@ -85,11 +86,11 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
           const SizedBox(height: 18),
           RoyalButton(
             label: widget.controller.isRoomBusy ? l.joining : l.enterCourt,
-            onPressed: code.trim().length >= 4 && !widget.controller.isRoomBusy
+            onPressed: isValidInviteCode(code) && !widget.controller.isRoomBusy
                 ? () async {
                     final joined = await widget.controller.joinRoom(code);
                     if (!context.mounted || !joined) return;
-                    await Navigator.of(context).push(
+                    Navigator.of(context).pushReplacement(
                       MaterialPageRoute<void>(
                         builder: (_) =>
                             RoomScreen(controller: widget.controller),

@@ -15,17 +15,19 @@ const verdict = {
   room_id: 'room-1', title: '모두의 조건을 반영한 결정', summary: '두 의견을 반영한 절충안',
   fit_score: 80, reasons: Array.from({ length: 3 }, () => ({ title: '조건', detail: '반영했습니다' })),
   created_at: '2026-11-09T00:00:00Z',
+  selected_participant: 1, selected_opinion: '서버 내부에만 남는 선택 의견',
 }
 
 async function fixture(
   options: { members?: string[]; authors?: string[]; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality },
-  run: (state: { aiCalls: number; writes: number }, request: (path?: string, method?: string, user?: string) => Promise<Response>) => Promise<void>,
+  run: (state: { aiCalls: number; writes: number; savedOpinion?: string }, request: (path?: string, method?: string, user?: string, content?: string) => Promise<Response>) => Promise<void>,
 ) {
   const members = options.members ?? ['a', 'b']
   const authors = options.authors ?? ['a', 'b']
   let stored = options.stored ?? false
   let finalized = options.closed ?? false
-  const state = { aiCalls: 0, writes: 0 }
+  let cancelled = false
+  const state: { aiCalls: number; writes: number; savedOpinion?: string } = { aiCalls: 0, writes: 0 }
   const originalFetch = globalThis.fetch
   const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
   globalThis.fetch = async (input, init) => {
@@ -57,9 +59,14 @@ async function fixture(
     const table = url.pathname.split('/').at(-1)
     if (req.method !== 'GET') {
       state.writes++
+      if (table === 'opinions' && req.method === 'POST') {
+        state.savedOpinion = (await req.json()).content
+      }
       if (table === 'rooms' && req.method === 'PATCH') {
-        finalized = true
-        return json({ id: 'room-1', owner_id: 'a', member_limit: 2, status: 'finalized', finalized_at: '2026-11-17T01:00:00Z' })
+        const update = await req.json()
+        finalized = update.status === 'finalized'
+        cancelled = update.status === 'cancelled'
+        return json({ id: 'room-1', owner_id: 'a', member_limit: 2, status: update.status, finalized_at: '2026-11-17T01:00:00Z' })
       }
       if (table === 'decision_runs' && req.method === 'POST') {
         const saved = await req.json()
@@ -79,7 +86,7 @@ async function fixture(
     }
     if (table === 'rooms') return json([{
       id: 'room-1', invite_code: 'KING-ABC', owner_id: 'a', group_name: '그룹', topic: '안건',
-      king_personality: options.king, member_limit: 2, status: finalized ? 'finalized' : 'collecting', finalized_at: finalized ? '2026-11-17T01:00:00Z' : null,
+      king_personality: options.king, member_limit: 2, status: cancelled ? 'cancelled' : finalized ? 'finalized' : 'collecting', finalized_at: finalized || cancelled ? '2026-11-17T01:00:00Z' : null,
     }])
     if (table === 'room_members') {
       const user = url.searchParams.get('user_id')?.replace('eq.', '')
@@ -89,14 +96,23 @@ async function fixture(
     if (table === 'verdicts') return json(stored ? [verdict] : [])
     throw new Error(`Unexpected request: ${req.method} ${url}`)
   }
-  const request = async (path = 'verdict', method = 'POST', user = 'a') => await app.request(
+  const request = async (path = 'verdict', method = 'POST', user = 'a', content = '이것은 제출하려는 충분히 긴 의견입니다.') => await app.request(
     `/server/rooms/room-1${path ? '/' + path : ''}`,
     { method, headers: { Authorization: `Bearer ${user}`, 'Content-Type': 'application/json' },
-      ...(method === 'POST' ? { body: JSON.stringify({ content: '이것은 제출하려는 충분히 긴 의견입니다.' }) } : {}),
+      ...(method === 'POST' ? { body: JSON.stringify({ content }) } : {}),
     },
   )
   try { await run(state, request) } finally { globalThis.fetch = originalFetch }
 }
+
+Deno.test('POST opinion preserves Unicode code points up to the database limit', async () => {
+  const content = '가'.repeat(299) + '🙂'
+  await fixture({ authors: [] }, async (state, request) => {
+    const response = await request('opinions', 'POST', 'a', ` ${content}나 `)
+    assert(response.status === 201)
+    assert(state.savedOpinion === content)
+  })
+})
 
 Deno.test('readiness requires configured capacity and an opinion from each current member', () => {
   assert(!isRoomReady(2, ['a'], ['a']))
@@ -130,7 +146,9 @@ Deno.test('two submitted members generate a shared verdict and repeat requests r
     assert(first.status === 200)
     const body = await first.json()
     assert(body.room.verdict.title === verdict.title)
-    assert(body.room.opinions.length === 2)
+    assert(body.room.opinions.length === 0)
+    assert(!('selectedParticipant' in body.room.verdict))
+    assert(!('selectedOpinion' in body.room.verdict))
     assert((await request()).status === 200)
     assert(state.aiCalls === 3 && state.writes === 3)
   })
@@ -238,5 +256,38 @@ Deno.test('cannot finalize without a verdict', async () => {
   await fixture({}, async (state, request) => {
     assert((await request('finalize')).status === 409)
     assert(state.writes === 0)
+  })
+})
+
+Deno.test('only the host can end an incomplete council, and retries are safe', async () => {
+  await fixture({ authors: ['a'] }, async (state, request) => {
+    assert((await request('cancel', 'POST', 'b')).status === 403)
+    assert(state.writes === 0)
+
+    const ended = await request('cancel')
+    assert(ended.status === 200)
+    assert((await ended.json()).room.status === 'cancelled')
+    assert(state.writes === 1)
+    assert((await request('cancel')).status === 200)
+    assert(state.writes === 1)
+
+    assert((await request('opinions', 'POST', 'b')).status === 409)
+    assert((await request('verdict')).status === 409)
+    const memberRoom = await request('', 'GET', 'b')
+    assert((await memberRoom.json()).room.status === 'cancelled')
+    assert(state.aiCalls === 0 && state.writes === 1)
+  })
+})
+
+Deno.test('an opinion retained for a former member does not affect room progress', async () => {
+  await fixture({ authors: ['a', 'b', 'former'], stored: true }, async (state, request) => {
+    const response = await request('verdict', 'POST', 'b')
+    const { room } = await response.json()
+    assert(response.status === 200)
+    assert(room.submittedCount === 2)
+    assert(room.hasSubmitted)
+    assert(room.opinions.length === 0)
+    assert(!('selectedOpinion' in room.verdict))
+    assert(state.aiCalls === 0)
   })
 })

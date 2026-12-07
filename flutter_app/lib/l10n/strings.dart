@@ -72,6 +72,7 @@ extension CourtStrings on KingLocalizations {
         "ui:verdictError" => verdictError,
         "ui:finalizeUnconfirmed" => finalizeUnconfirmed,
         "ui:finalizeError" => finalizeError,
+        "ui:cancelRoomError" => cancelRoomError,
         "ui:networkError" => networkError,
         "ui:guestDisabled" => guestDisabled,
         "ui:guestRateLimited" => guestRateLimited,

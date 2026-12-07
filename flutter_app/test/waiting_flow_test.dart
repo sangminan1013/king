@@ -5,6 +5,8 @@ import 'package:king/src/controller/king_controller.dart';
 import 'package:king/src/models/ai_verdict.dart';
 import 'package:king/src/screens/room_screen.dart';
 import 'package:king/src/screens/create_room_screen.dart';
+import 'package:king/src/screens/home_screen.dart';
+import 'package:king/src/screens/join_room_screen.dart';
 import 'package:king/src/screens/waiting_screen.dart';
 import 'package:king/src/screens/result_screen.dart';
 import 'package:king/src/services/king_api_service.dart';
@@ -24,17 +26,21 @@ class WaitingApi extends KingApiService {
   bool failRefresh = false;
   bool failVerdict = false;
   int verdictRequests = 0;
+  int createRequests = 0;
+  String? joinedCode;
+  bool isOwner = false;
+  bool cancelled = false;
 
   RoomSnapshot get current => RoomSnapshot(
         id: 'room',
-        code: 'KING-ABC',
+        code: 'ab7x',
         groupName: '팀 회의',
         topic: '점심 메뉴',
         memberLimit: 2,
         memberCount: members,
         submittedCount: submitted,
-        status: 'collecting',
-        isOwner: false,
+        status: cancelled ? 'cancelled' : 'collecting',
+        isOwner: isOwner,
         hasSubmitted: hasSubmitted,
         opinions: stored ? ['첫 번째 의견', '두 번째 의견'] : [],
         verdict: stored
@@ -51,8 +57,22 @@ class WaitingApi extends KingApiService {
           {required String groupName,
           required String topic,
           required int memberLimit,
-          String kingPersonality = "wise"}) async =>
-      current;
+          String kingPersonality = "wise"}) async {
+    createRequests++;
+    return current;
+  }
+
+  @override
+  Future<RoomSnapshot> joinRoom(String code) async {
+    joinedCode = code;
+    return current;
+  }
+
+  @override
+  Future<RoomSnapshot> cancelRoom(String roomId) async {
+    cancelled = true;
+    return current;
+  }
 
   @override
   Future<RoomSnapshot> getRoom(String roomId) async {
@@ -98,15 +118,17 @@ Future<void> check(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('entering room from create screen does not notify during build',
+  testWidgets('creating a room replaces the form and back returns home',
       (tester) async {
     final api = WaitingApi()
       ..submitted = 0
       ..hasSubmitted = false;
     final controller = KingController(api: api);
-    await controller.openRoom('room');
-    await show(tester, CreateRoomScreen(controller: controller));
+    await show(tester, HomeScreen(controller: controller, onSignOut: () async {}));
     final create = find.widgetWithText(RoyalButton, '어전 개설');
+    await tester.ensureVisible(create);
+    await tester.tap(create);
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '  ');
     await tester.enterText(find.byType(TextField).last, '  ');
     FocusManager.instance.primaryFocus?.unfocus();
@@ -128,7 +150,60 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.byType(RoomScreen), findsOneWidget);
+    expect(controller.roomCode, 'ab7x');
     expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('뒤로 가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CreateRoomScreen, skipOffstage: false), findsNothing);
+    expect(api.createRequests, 1);
+  });
+
+  testWidgets('joining with a four-character code replaces the form',
+      (tester) async {
+    final api = WaitingApi()
+      ..submitted = 0
+      ..hasSubmitted = false;
+    final controller = KingController(api: api);
+    await show(tester, HomeScreen(controller: controller, onSignOut: () async {}));
+    final join = find.widgetWithText(RoyalButton, '어전 입장');
+    await tester.ensureVisible(join);
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'AB7');
+    await tester.pump();
+    expect(tester.widget<RoyalButton>(join).onPressed, isNull);
+    await tester.enterText(field, 'AB7X');
+    await tester.pump();
+    await tester.tap(join);
+    await tester.pumpAndSettle();
+    expect(api.joinedCode, 'ab7x');
+    expect(find.byType(RoomScreen), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(JoinRoomScreen, skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('host can end a council while waiting for a submission',
+      (tester) async {
+    final api = WaitingApi()..isOwner = true;
+    final controller = KingController(api: api);
+    await controller.openRoom('room');
+    await show(tester, WaitingScreen(controller: controller));
+    final cancel = find.text('안건 강제 종료');
+    await tester.scrollUntilVisible(cancel, 160);
+    await tester.tap(cancel);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '안건 강제 종료'));
+    await tester.pumpAndSettle();
+    expect(api.cancelled, isTrue);
+    expect(find.text('방장이 이 안건을 강제로 종료했습니다.'), findsOneWidget);
+    expect(find.text('제출 현황 확인'), findsNothing);
+    expect(api.verdictRequests, 0);
   });
 
   testWidgets('reentering a submitted room opens waiting and its ready result',
@@ -157,6 +232,9 @@ void main() {
     final submit = find.widgetWithText(RoyalButton, '상소문 올리기');
     final minimumHint = find.text('상소문을 10자 이상 입력해 주세요.');
     expect(minimumHint, findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration?.helperText, '상소문을 10자 이상 입력해 주세요.');
+    expect(field.decoration?.helperStyle?.color, KingTheme.light.colorScheme.error);
     expect(tester.widget<RoyalButton>(submit).onPressed, isNull);
 
     await tester.enterText(find.byType(TextField), ' 1234567890 ');

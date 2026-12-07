@@ -10,7 +10,7 @@ Flutter-based prototype for King. It contains the complete demonstration flow:
 
 ## Run locally
 
-Install Flutter 3.22 or newer, then run:
+Install Flutter 3.47 or newer with Dart 3.13 or newer (Dart 3.x), then run:
 
 ```sh
 cd flutter_app
@@ -61,7 +61,11 @@ npx supabase@latest db push
 ## Deploy the Edge Function
 
 Figma publishes the Next.js/Payload site, but the connected Supabase project
-still requires its Edge Function to be deployed with Supabase tooling:
+still requires its Edge Function to be deployed with Supabase tooling.
+Before deploying an update that issues four-character invite codes, apply the
+database migrations above, including `20261207061507_short_case_sensitive_invite_codes.sql`.
+New rooms get four-character codes after the updated function is deployed.
+Previously issued codes still work for their existing rooms.
 
 ```sh
 supabase login
@@ -167,7 +171,7 @@ case six-character codes keep exact-case lookup and recovery keys. Existing
 rooms and invitation codes are not rewritten.
 
 Deployment order: distribute the updated Flutter client (which accepts all
-formats), apply `20261127000000_short_case_sensitive_invite_codes.sql`, then
+formats), apply `20261207061507_short_case_sensitive_invite_codes.sql`, then
 deploy the `server` Edge Function including `invite_codes.ts`. The migration
 supports lowercase four-character codes alongside previous formats. Older clients reject four-
 character codes as too short. GitHub updates alone do not apply the migration

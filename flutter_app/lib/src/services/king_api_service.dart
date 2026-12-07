@@ -158,6 +158,9 @@ class KingApiService {
   Future<RoomSnapshot> generateVerdict(String roomId) =>
       _roomRequest("POST", "/rooms/$roomId/verdict");
 
+  Future<RoomSnapshot> cancelRoom(String roomId) =>
+      _roomRequest("POST", "/rooms/$roomId/cancel");
+
   Future<RoomSnapshot> finalizeRoom(String roomId) =>
       _roomRequest("POST", "/rooms/$roomId/finalize");
 

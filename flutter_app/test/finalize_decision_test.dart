@@ -16,6 +16,15 @@ class FinalizeApi extends KingApiService {
                 authOptions: const AuthClientOptions(autoRefreshToken: false)));
   bool fail = false;
   int calls = 0;
+  bool hostConfirmed = false;
+
+  @override
+  Future<RoomSnapshot> getRoom(String roomId) async => RoomSnapshot(
+        id: roomId, code: 'ab7x', groupName: '회의', topic: '점심',
+        memberLimit: 2, memberCount: 2, submittedCount: 2,
+        status: hostConfirmed ? 'finalized' : 'collecting',
+        isOwner: false, hasSubmitted: true, opinions: const [], verdict: decision,
+      );
   @override
   Future<RoomSnapshot> finalizeRoom(String roomId) async {
     calls++;
@@ -95,5 +104,11 @@ void main() {
     expect(await controller.saveDecision(), isFalse);
     expect(api.calls, 0);
     expect(find.text('방장의 결정 확정을 기다리고 있습니다.'), findsOneWidget);
+    expect(find.text('확정 상태 확인'), findsNothing);
+    api.hostConfirmed = true;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(controller.isRecordSaved, isTrue);
+    expect(find.text('방장의 결정 확정을 기다리고 있습니다.'), findsNothing);
   });
 }

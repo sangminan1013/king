@@ -88,8 +88,17 @@ class _RoomHistoryScreenState extends State<RoomHistoryScreen> {
 
   Widget roomTile(RoomListEntry room) {
     final l = context.strings;
-    final status = room.isFinalized ? l.archivedStatus : l.activeStatus;
+    final status = switch (room.status) {
+      "cancelled" => l.cancelledStatus,
+      "finalized" => l.archivedStatus,
+      _ => l.activeStatus,
+    };
     final date = formatCourtDate(context, room.finalizedAt ?? room.createdAt);
+    final dateLabel = switch (room.status) {
+      "cancelled" => l.cancelledAt(date),
+      "finalized" => l.finalizedAt(date),
+      _ => l.createdAt(date),
+    };
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       color: KingColors.paperLight,
@@ -110,8 +119,7 @@ class _RoomHistoryScreenState extends State<RoomHistoryScreen> {
               style: const TextStyle(
                   color: KingColors.burgundy, fontWeight: FontWeight.w700),
             ),
-            Text(
-                "${room.code} · ${room.isFinalized ? l.finalizedAt(date) : l.createdAt(date)}"),
+            Text("${room.code} · $dateLabel"),
           ],
         ),
         trailing: openingId == room.id

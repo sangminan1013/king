@@ -42,12 +42,12 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   void goToWaitingIfSubmitted() {
-    if (!widget.controller.hasSubmitted || leaving) return;
+    if (widget.controller.isCancelled || !widget.controller.hasSubmitted || leaving) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || leaving || ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      if (!widget.controller.hasSubmitted) return;
+      if (widget.controller.isCancelled || !widget.controller.hasSubmitted) return;
       leaving = true;
       Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
         builder: (_) => WaitingScreen(controller: widget.controller),
@@ -68,6 +68,12 @@ class _RoomScreenState extends State<RoomScreen> {
     final controller = widget.controller;
     final progress = controller.submittedCount / controller.memberLimit;
 
+    if (controller.isCancelled) {
+      return RoyalScaffold(
+        title: controller.groupName,
+        child: CancelledRoomNotice(topic: controller.topic),
+      );
+    }
     return RoyalScaffold(
       title: controller.groupName,
       kicker: l.royalCourt,
@@ -137,6 +143,7 @@ class _RoomScreenState extends State<RoomScreen> {
           ),
           const SizedBox(height: 13),
           InviteCodeTile(code: controller.roomCode),
+          if (controller.canCancelRoom) CancelRoomButton(controller: controller),
           const SizedBox(height: 26),
           RoyalPanel(
             child: Column(
@@ -158,23 +165,18 @@ class _RoomScreenState extends State<RoomScreen> {
                     onChanged: controller.updateOpinion,
                     decoration: InputDecoration(
                       hintText: l.petitionHint,
+                      helperText: controller.hasMinimumOpinionLength
+                          ? null
+                          : l.invalidOpinion,
+                      helperStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      helperMaxLines: 3,
                     ),
                   ),
                   const SizedBox(height: 5),
                   PrivacyNote(l.petitionLocked),
                   const SizedBox(height: 18),
-                  if (!controller.hasMinimumOpinionLength) ...[
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        l.invalidOpinion,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
                   RoyalButton(
                     label: controller.isRoomBusy ? l.sealing : l.submitPetition,
                     icon: Icons.edit_note,

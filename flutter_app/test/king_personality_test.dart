@@ -7,6 +7,7 @@ import 'package:king/src/models/king_personality.dart';
 import 'package:king/src/screens/create_room_screen.dart';
 import 'package:king/src/services/king_api_service.dart';
 import 'package:king/src/theme/king_theme.dart';
+import 'package:king/src/widgets/royal_widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PersonalityApi extends KingApiService {
@@ -86,6 +87,22 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     expect(find.text(profile.priorities), findsOneWidget);
     expect(find.text(l.kingExample(profile.example)), findsOneWidget);
+
+    final guest = find.text('워그레이몬');
+    await tester.ensureVisible(guest);
+    await tester.tap(guest);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('나는 나보다 약한 사람의 말은 듣지 않는다!'), findsOneWidget);
+    expect(find.byType(TweenAnimationBuilder<double>), findsOneWidget);
+    final dialog = find.byType(AlertDialog);
+    await tester.tap(find.descendant(of: dialog, matching: find.byType(TextButton)));
+    await tester.pumpAndSettle();
+    final create = find.widgetWithText(RoyalButton, '어전 개설');
+    await tester.scrollUntilVisible(create, 160,
+        scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<RoyalButton>(create).onPressed, isNotNull);
+    expect(controller.kingPersonality, KingPersonality.wise);
     expect(tester.takeException(), isNull);
   });
 }

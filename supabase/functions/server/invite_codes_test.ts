@@ -74,7 +74,7 @@ async function withRoom(
   try { await run(state, request) } finally { globalThis.fetch = originalFetch }
 }
 
-Deno.test('room creation stores and returns a short code', async () => {
+Deno.test('a newly issued four-character code can be used to join the same room', async () => {
   await withRoom('', async (state, request) => {
     const response = await request('rooms', { groupName: '팀', topic: '안', memberLimit: 2 })
     assert(response.status === 201)
@@ -82,6 +82,11 @@ Deno.test('room creation stores and returns a short code', async () => {
     assert(state.inserted.length === 1)
     assert(body.room.code === state.inserted[0] && body.room.code.length === 4)
     assert(typeof body.ownerToken === 'string')
+
+    const joined = await request('rooms/join', { code: body.room.code.toUpperCase() })
+    assert(joined.status === 200)
+    const joinedBody = await joined.json()
+    assert(joinedBody.room.id === body.room.id && joinedBody.room.code === body.room.code)
   })
 })
 

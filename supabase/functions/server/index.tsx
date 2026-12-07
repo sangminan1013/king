@@ -23,7 +23,7 @@ type RoomRow = {
   topic: string
   member_limit: number
   king_personality: KingPersonality
-  status: 'collecting' | 'finalized'
+  status: 'collecting' | 'finalized' | 'cancelled'
   created_at: string
   finalized_at: string | null
 }
@@ -55,8 +55,20 @@ const jsonError = (
   message: string,
 ) => c.json({ error: { code, message } }, status)
 
-const cleanText = (value: unknown, maxLength: number) =>
-  typeof value === 'string' ? value.trim().slice(0, maxLength) : ''
+const cleanText = (value: unknown, maxLength: number) => {
+  if (typeof value !== 'string') return ''
+
+  // Match Postgres char_length without splitting surrogate pairs.
+  const trimmed = value.trim()
+  let end = 0
+  let length = 0
+  for (const character of trimmed) {
+    if (length === maxLength) return trimmed.slice(0, end)
+    end += character.length
+    length += 1
+  }
+  return trimmed
+}
 
 const createOwnerToken = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
@@ -139,17 +151,17 @@ const roomResponse = async (room: RoomRow, userId: string) => {
     admin.from('room_members').select('user_id').eq('room_id', room.id),
     admin
       .from('opinions')
-      .select('author_id, content, submitted_at')
-      .eq('room_id', room.id)
-      .order('submitted_at').order('id'),
-    admin.from('verdicts').select('*').eq('room_id', room.id).maybeSingle(),
+      .select('author_id')
+      .eq('room_id', room.id),
+    admin.from('verdicts').select('title, summary, fit_score, reasons, created_at').eq('room_id', room.id).maybeSingle(),
   ])
   if (membersResult.error) throw membersResult.error
   if (opinionsResult.error) throw opinionsResult.error
   if (verdictResult.error) throw verdictResult.error
 
-  const opinions = opinionsResult.data ?? []
-  const storedVerdict = verdictResult.data
+  const memberIds = new Set((membersResult.data ?? []).map((member) => member.user_id))
+  const opinions = (opinionsResult.data ?? []).filter((opinion) => memberIds.has(opinion.author_id))
+  const storedVerdict = room.status === 'cancelled' ? null : verdictResult.data
   const verdict = storedVerdict
     ? {
         title: storedVerdict.title,
@@ -157,8 +169,6 @@ const roomResponse = async (room: RoomRow, userId: string) => {
         fitScore: storedVerdict.fit_score,
         reasons: storedVerdict.reasons,
         createdAt: storedVerdict.created_at,
-        selectedParticipant: storedVerdict.selected_participant,
-        selectedOpinion: storedVerdict.selected_opinion,
       }
     : null
 
@@ -177,7 +187,7 @@ const roomResponse = async (room: RoomRow, userId: string) => {
       isOwner: room.owner_id === userId,
       hasSubmitted: opinions.some((opinion) => opinion.author_id === userId),
       verdict,
-      opinions: verdict ? opinions.map((opinion) => opinion.content) : [],
+      opinions: [],
     },
   }
 }
@@ -428,10 +438,13 @@ app.post(`${basePath}/rooms/join`, async (c) => {
   if (ownerToken) {
     const { data: targetRoom, error: roomError } = await adminClient()
       .from('rooms')
-      .select('id')
+      .select('id, status')
       .eq('invite_code', code)
       .maybeSingle()
     if (roomError) throw roomError
+    if (targetRoom?.status === 'cancelled') {
+      return jsonError(c, 409, 'ROOM_CLOSED', 'This council is already closed.')
+    }
     if (targetRoom) {
       const { data: reclaimed, error: reclaimError } = await adminClient().rpc(
         'reclaim_room_ownership',
@@ -514,6 +527,12 @@ app.post(`${basePath}/rooms/:roomId/opinions`, async (c) => {
     author_id: auth.userId,
     content,
   })
+  if (error?.code === 'P0001' && error.message === 'King room cancelled') {
+    return jsonError(c, 409, 'ROOM_CLOSED', 'This council is already closed.')
+  }
+  if (error?.code === '42501' && error.message === 'King room member required') {
+    return jsonError(c, 403, 'NOT_A_MEMBER', 'Only participants in this room may access it.')
+  }
   if (error?.code === '23505') {
     return jsonError(c, 409, 'ALREADY_SUBMITTED', '이 회의에는 이미 의견을 제출했습니다.')
   }
@@ -539,7 +558,7 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
     .maybeSingle()
   if (existing.error) throw existing.error
   if (room.status !== 'collecting') {
-    if (existing.data) return c.json(await roomResponse(room, auth.userId))
+    if (room.status === 'finalized' && existing.data) return c.json(await roomResponse(room, auth.userId))
     return jsonError(c, 409, 'ROOM_CLOSED', '이미 종료된 회의입니다.')
   }
 
@@ -549,10 +568,14 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
   ])
   if (membersResult.error) throw membersResult.error
   if (opinionsResult.error) throw opinionsResult.error
-  const submittedOpinions = opinionsResult.data ?? []
+  const memberIds = (membersResult.data ?? []).map((member) => member.user_id)
+  const currentMembers = new Set(memberIds)
+  const submittedOpinions = (opinionsResult.data ?? []).filter(
+    (opinion) => currentMembers.has(opinion.author_id),
+  )
   if (!isRoomReady(
     room.member_limit,
-    (membersResult.data ?? []).map((member) => member.user_id),
+    memberIds,
     submittedOpinions.map((opinion) => opinion.author_id),
   )) {
     return jsonError(c, 409, 'WAITING_FOR_OPINIONS', '설정한 참여 인원 모두가 의견을 제출해야 평결을 생성할 수 있습니다.')
@@ -575,6 +598,9 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
         selected_opinion: verdict.selectedOpinion,
         prompt_version: verdictPromptVersion,
       })
+      if (error?.code === 'P0001' && error.message === 'King room cancelled') {
+        return jsonError(c, 409, 'ROOM_CLOSED', 'This council is already closed.')
+      }
       if (error && error.code !== '23505') throw error
     } catch (error) {
       console.error('Verdict generation failed', error instanceof Error ? error.message : error)
@@ -587,6 +613,43 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
     }
   }
   return c.json(await roomResponse(room, auth.userId))
+})
+
+app.post(`${basePath}/rooms/:roomId/cancel`, async (c) => {
+  const auth = await requireUser(c)
+  if ('response' in auth) return auth.response
+  const roomId = c.req.param('roomId')
+  const membershipError = await requireMember(c, roomId, auth.userId)
+  if (membershipError) return membershipError
+
+  const room = await getRoom(roomId)
+  if (!room) return jsonError(c, 404, 'ROOM_NOT_FOUND', 'Room not found.')
+  if (room.owner_id !== auth.userId) {
+    return jsonError(c, 403, 'OWNER_REQUIRED', 'Only the host can end the council.')
+  }
+  if (room.status === 'cancelled') return c.json(await roomResponse(room, auth.userId))
+  if (room.status !== 'collecting') {
+    return jsonError(c, 409, 'ROOM_CLOSED', 'This council is already closed.')
+  }
+
+  const { data, error } = await adminClient()
+    .from('rooms')
+    .update({ status: 'cancelled', finalized_at: new Date().toISOString() })
+    .eq('id', roomId)
+    .eq('owner_id', auth.userId)
+    .eq('status', 'collecting')
+    .select('*')
+    .maybeSingle()
+  if (error) throw error
+  if (data) return c.json(await roomResponse(data as RoomRow, auth.userId))
+
+  const current = await getRoom(roomId)
+  if (!current) return jsonError(c, 404, 'ROOM_NOT_FOUND', 'Room not found.')
+  if (current.owner_id !== auth.userId) {
+    return jsonError(c, 403, 'OWNER_REQUIRED', 'Only the host can end the council.')
+  }
+  if (current.status === 'cancelled') return c.json(await roomResponse(current, auth.userId))
+  return jsonError(c, 409, 'ROOM_CLOSED', 'This council is already closed.')
 })
 
 app.post(`${basePath}/rooms/:roomId/finalize`, async (c) => {
@@ -610,6 +673,9 @@ app.post(`${basePath}/rooms/:roomId/finalize`, async (c) => {
   }
 
   if (room.status === 'finalized') return c.json(await roomResponse(room, auth.userId))
+  if (room.status === 'cancelled') {
+    return jsonError(c, 409, 'ROOM_CLOSED', 'This council is already closed.')
+  }
 
   const finalizedAt = new Date().toISOString()
   const { data, error } = await admin

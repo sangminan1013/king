@@ -91,6 +91,22 @@ class KingController extends ChangeNotifier {
     });
   }
 
+  bool get isCancelled => roomStatus == "cancelled";
+
+  bool get canCancelRoom =>
+      isOwner && roomId != null && roomStatus == "collecting";
+
+  Future<bool> cancelRoom() async {
+    final id = roomId;
+    if (id == null || !canCancelRoom) return false;
+    return _runRoomAction(() async {
+      final snapshot = await _api.cancelRoom(id);
+      if (roomId != id) return;
+      _apply(snapshot);
+      if (!isCancelled) throw const KingApiException("ui:cancelRoomError");
+    });
+  }
+
   bool get allOpinionsSubmitted =>
       memberLimit >= 2 &&
       memberCount == memberLimit &&
@@ -109,11 +125,18 @@ class KingController extends ChangeNotifier {
 
   Future<void> submitOpinion() async {
     final id = roomId;
-    if (id == null || !hasMinimumOpinionLength || hasSubmitted || isRoomBusy) {
+    if (id == null || isCancelled || !hasMinimumOpinionLength || hasSubmitted || isRoomBusy) {
       return;
     }
     await _runRoomAction(() async {
-      _apply(await _api.submitOpinion(id, opinion.trim()));
+      try {
+        _apply(await _api.submitOpinion(id, opinion.trim()));
+      } on KingApiException catch (error) {
+        if (error.displayKey != "server:ROOM_CLOSED") rethrow;
+        final room = await _api.getRoom(id);
+        if (roomId == id) _apply(room);
+        if (!isCancelled) rethrow;
+      }
     });
   }
 
@@ -129,6 +152,7 @@ class KingController extends ChangeNotifier {
       final snapshot = await _api.getRoom(id);
       if (roomId != id) return false;
       _apply(snapshot);
+      if (isCancelled) return false;
       if (roomStatus != "finalized" && !allOpinionsSubmitted) {
         verdictError = "ui:verdictWait";
         return false;
@@ -235,6 +259,10 @@ class KingController extends ChangeNotifier {
   }
 
   void _apply(RoomSnapshot snapshot) {
+    // Ignore a stale refresh or verdict response that raced with cancellation.
+    if (isCancelled && roomId == snapshot.id && snapshot.status != "cancelled") {
+      return;
+    }
     kingPersonality = KingPersonality.fromId(snapshot.kingPersonality);
     finalizedAt = snapshot.finalizedAt;
     roomId = snapshot.id;

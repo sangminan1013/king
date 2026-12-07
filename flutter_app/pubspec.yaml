@@ -28,6 +28,7 @@ flutter:
   assets:
     - assets/fonts/NotoSansKR-OFL.txt
     - assets/fonts/NotoSerifKR-OFL.txt
+    - assets/portraits/war_greymon.png
   fonts:
     - family: CourtSerif
       fonts:
