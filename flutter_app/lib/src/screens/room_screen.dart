@@ -9,6 +9,7 @@ import "../controller/king_controller.dart";
 import "../theme/king_theme.dart";
 import "../widgets/royal_widgets.dart";
 import "waiting_screen.dart";
+import "room_agenda_actions.dart";
 
 class RoomScreen extends StatefulWidget {
   const RoomScreen({required this.controller, super.key});
@@ -111,12 +112,21 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
     if (controller.isCancelled) {
       return RoyalScaffold(
         title: controller.groupName,
-        child: CancelledRoomNotice(topic: controller.topic),
+        footer: controller.isOwner
+            ? null
+            : RoomAgendaActions(controller: controller),
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            CancelledRoomNotice(topic: controller.topic),
+            if (controller.isOwner) RoomAgendaActions(controller: controller),
+          ],
+        ),
       );
     }
     return RoyalScaffold(
       title: controller.groupName,
-      kicker: l.royalCourt,
+      kicker: "${l.royalCourt} · ${l.agendaNumber(controller.agendaNumber)}",
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 20, 18, 40),
         children: [

@@ -517,4 +517,31 @@ class KingLocalizationsKo extends KingLocalizations {
 
   @override
   String get inviteCaseNotice => '4자리 코드는 대소문자 구분 없이 입력할 수 있어요.';
+
+  @override
+  String agendaNumber(int number) {
+    return '안건 $number';
+  }
+
+  @override
+  String get startNextAgenda => '다음 안건 시작';
+
+  @override
+  String get checkNextAgenda => '다음 안건 확인';
+
+  @override
+  String get noNewAgenda => '방장이 아직 다음 안건을 시작하지 않았습니다.';
+
+  @override
+  String get agendaServerUnavailable =>
+      '연결된 서버에서 연속 안건을 지원하지 않습니다. 연속 안건용 서버에 연결해 주세요.';
+
+  @override
+  String get agendaSchemaRequired => '연결된 서버의 DB에 연속 안건 업데이트가 필요합니다.';
+
+  @override
+  String get agendaLoadError => '현재 안건을 열지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get agendaNotAvailable => '현재 안건을 종료하거나 최신 안건을 먼저 열어 주세요.';
 }

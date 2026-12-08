@@ -74,7 +74,7 @@ class _RoomHistoryScreenState extends State<RoomHistoryScreen> {
     if (!mounted) return;
     if (success) {
       await open(controller.roomStatus == "finalized"
-          ? SummaryScreen(controller: controller)
+          ? SummaryScreen(controller: controller, followLatest: false)
           : RoomScreen(controller: controller));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -112,7 +112,8 @@ class _RoomHistoryScreenState extends State<RoomHistoryScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 5),
-            Text(room.topic, maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text("${l.agendaNumber(room.agendaNumber)} · ${room.topic}",
+                maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 7),
             Text(
               room.isOwner ? "$status · ${l.host}" : status,

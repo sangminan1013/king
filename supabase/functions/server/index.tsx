@@ -19,7 +19,10 @@ const verdictPromptVersion = 'king-verdict-v8-bilingual'
 const verdictTimeoutMs = 25_000
 type RoomRow = {
   id: string
-  invite_code: string
+  invite_code: string | null
+  root_room_id: string | null
+  series_code: string | null
+  agenda_number: number
   owner_id: string
   group_name: string
   topic: string
@@ -55,7 +58,7 @@ app.use(
 
 const jsonError = (
   c: any,
-  status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 502,
+  status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 502 | 503,
   code: string,
   message: string,
 ) => c.json({ error: { code, message } }, status)
@@ -143,6 +146,14 @@ const getRoom = async (roomId: string) => {
   return data as RoomRow | null
 }
 
+const latestAgenda = async (room: RoomRow): Promise<RoomRow> => {
+  const { data, error } = await adminClient().from('rooms').select('*')
+    .eq('root_room_id', room.root_room_id ?? room.id)
+    .order('agenda_number', { ascending: false }).limit(1).maybeSingle()
+  if (error) throw error
+  return data as RoomRow | null ?? room
+}
+
 const requireMember = async (c: any, roomId: string, userId: string) => {
   const { data, error } = await adminClient()
     .from('room_members')
@@ -189,7 +200,8 @@ const roomResponse = async (room: RoomRow, userId: string) => {
   return {
     room: {
       id: room.id,
-      code: room.invite_code,
+      code: room.series_code ?? room.invite_code,
+      agendaNumber: room.agenda_number ?? 1,
       groupName: room.group_name,
       topic: room.topic,
       memberLimit: room.member_limit,
@@ -246,6 +258,17 @@ const insertRoom = async (
   throw new Error('Could not allocate invite code')
 }
 
+const informationInsufficient = (king: KingPersonality) => {
+  const localized = insufficientVerdict(king)
+  return { ...localized.en, localized, insufficient: true, fitScore: 0,
+    createdAt: new Date().toISOString(), runId: null, selectedParticipant: null, selectedOpinion: null }
+}
+
+// Bare identifiers can be valid choices for a named topic. Only skip the
+// models when the topic and every opinion lack words.
+const hasWords = (text: string) =>
+  /[\p{L}]/u.test(text.normalize('NFKC').replace(/[\u1100-\u11ff]/gu, ''))
+
 const requestVerdict = async (
   apiKey: string,
   topic: string,
@@ -285,9 +308,7 @@ const requestVerdict = async (
 
   const createdAt = new Date().toISOString()
   if (decision.selectedParticipant === null) {
-    const localized = insufficientVerdict(kingPersonality)
-    return { ...localized.en, localized, insufficient: true, fitScore: 0, createdAt,
-      runId: null, selectedParticipant: null, selectedOpinion: null }
+    return informationInsufficient(kingPersonality)
   }
   const selected = structuredInput.opinions.find((opinion) => opinion.participant === decision.selectedParticipant)
   if (!selected) throw new Error('Selected opinion is missing')
@@ -357,6 +378,10 @@ Respond only with the specified JSON schema.
 }
 
 const createVerdict = async (topic: string, opinions: Array<{ id: string; content: string }>, roomId: string, kingPersonality: KingPersonality, deadline: AbortSignal) => {
+  if (![topic, ...opinions.map((opinion) => opinion.content)].some(hasWords)) {
+    return informationInsufficient(kingPersonality)
+  }
+
   const apiKey = Deno.env.get('OPENROUTER_API_KEY')
   if (!apiKey) throw new Error('OPENROUTER_API_KEY is not configured')
 
@@ -364,6 +389,16 @@ const createVerdict = async (topic: string, opinions: Array<{ id: string; conten
 }
 
 app.get(`${basePath}/health`, (c) => c.json({ status: 'ok', storage: 'postgres' }))
+
+app.get(`${basePath}/health/agendas`, async (c) => {
+  const { error } = await adminClient().from('rooms')
+    .select('agenda_number, root_room_id, series_code').limit(0)
+  if (error?.code === '42703' || error?.code === 'PGRST204') {
+    return jsonError(c, 503, 'AGENDA_SCHEMA_REQUIRED', 'Apply the room agendas migration.')
+  }
+  if (error) throw error
+  return c.json({ roomAgendas: true })
+})
 
 app.post(`${basePath}/rooms`, async (c) => {
   const auth = await requireUser(c)
@@ -408,29 +443,26 @@ app.post(`${basePath}/rooms/join`, async (c) => {
   if (!code) return jsonError(c, 422, 'INVALID_CODE', '초대 코드를 입력해 주세요.')
 
   if (ownerToken) {
-    const { data: targetRoom, error: roomError } = await adminClient()
-      .from('rooms')
-      .select('id, status')
-      .eq('invite_code', code)
-      .maybeSingle()
+    const { data: anchor, error: roomError } = await adminClient()
+      .from('rooms').select('*').eq('invite_code', code).maybeSingle()
     if (roomError) throw roomError
-    if (targetRoom?.status === 'cancelled') {
-      return jsonError(c, 409, 'ROOM_CLOSED', 'This council is already closed.')
-    }
-    if (targetRoom) {
-      const { data: reclaimed, error: reclaimError } = await adminClient().rpc(
-        'reclaim_room_ownership',
-        {
-          target_room_id: targetRoom.id,
-          new_owner_id: auth.userId,
-          supplied_hash: await hashOwnerToken(ownerToken),
-        },
-      )
-      if (reclaimError) throw reclaimError
-      if (reclaimed) {
-        const room = await getRoom(targetRoom.id)
-        if (!room) return jsonError(c, 404, 'ROOM_NOT_FOUND', '회의가 존재하지 않습니다.')
-        return c.json(await roomResponse(room, auth.userId))
+    if (anchor) {
+      const targetRoom = await latestAgenda(anchor as RoomRow)
+      if (targetRoom.status !== 'cancelled') {
+        const { data: reclaimed, error: reclaimError } = await adminClient().rpc(
+          'reclaim_room_ownership',
+          {
+            target_room_id: targetRoom.id,
+            new_owner_id: auth.userId,
+            supplied_hash: await hashOwnerToken(ownerToken),
+          },
+        )
+        if (reclaimError) throw reclaimError
+        if (reclaimed) {
+          const room = await getRoom(targetRoom.id)
+          if (!room) return jsonError(c, 404, 'ROOM_NOT_FOUND', 'Council not found.')
+          return c.json(await roomResponse(room, auth.userId))
+        }
       }
     }
   }
@@ -455,6 +487,48 @@ app.post(`${basePath}/rooms/join`, async (c) => {
   const room = await getRoom(String(roomId))
   if (!room) return jsonError(c, 404, 'ROOM_NOT_FOUND', '회의가 존재하지 않습니다.')
   return c.json(await roomResponse(room, auth.userId))
+})
+
+app.get(`${basePath}/rooms/:roomId/current-agenda`, async (c) => {
+  const auth = await requireUser(c)
+  if ('response' in auth) return auth.response
+  const roomId = c.req.param('roomId')
+  const membershipError = await requireMember(c, roomId, auth.userId)
+  if (membershipError) return membershipError
+  const room = await getRoom(roomId)
+  if (!room) return jsonError(c, 404, 'ROOM_NOT_FOUND', 'Council not found.')
+  const latest = await latestAgenda(room)
+  if (latest.id !== roomId) {
+    const latestMembershipError = await requireMember(c, latest.id, auth.userId)
+    if (latestMembershipError) return latestMembershipError
+  }
+  return c.json(await roomResponse(latest, auth.userId))
+})
+
+app.post(`${basePath}/rooms/:roomId/next-agenda`, async (c) => {
+  const auth = await requireUser(c)
+  if ('response' in auth) return auth.response
+  const roomId = c.req.param('roomId')
+  const membershipError = await requireMember(c, roomId, auth.userId)
+  if (membershipError) return membershipError
+  const body = await c.req.json().catch(() => ({}))
+  const topic = cleanText(body.topic, 120)
+  if (!topic) return jsonError(c, 422, 'ROOM_TOPIC_REQUIRED', 'Enter an agenda topic.')
+  const kingPersonality = body.kingPersonality
+  if (kingPersonality !== undefined && !isKingPersonality(kingPersonality)) {
+    return jsonError(c, 422, 'INVALID_KING', 'Select a valid king personality.')
+  }
+  const { data: nextId, error } = await adminClient().rpc('start_king_next_agenda', {
+    previous_id: roomId, actor_id: auth.userId, new_topic: topic,
+    ...(kingPersonality === undefined ? {} : { new_king: kingPersonality }),
+  })
+  if (error?.code === '42501') return jsonError(c, 403, 'OWNER_REQUIRED', 'Only the host can start the next agenda.')
+  if (error?.code === 'P0001') return jsonError(c, 409, 'AGENDA_NOT_AVAILABLE', 'Finish or open the current agenda first.')
+  if (error?.code === 'P0002') return jsonError(c, 404, 'ROOM_NOT_FOUND', 'Council not found.')
+  if (error) throw error
+  const next = await getRoom(String(nextId))
+  if (!next) return jsonError(c, 404, 'ROOM_NOT_FOUND', 'Agenda not found.')
+  return c.json(await roomResponse(next, auth.userId))
 })
 
 app.get(`${basePath}/rooms/:roomId`, async (c) => {
@@ -709,6 +783,12 @@ app.post(`${basePath}/rooms/:roomId/finalize`, async (c) => {
 })
 
 app.onError((error, c) => {
+  if (c.req.path.endsWith('/current-agenda') || c.req.path.endsWith('/next-agenda')) {
+    const code = (error as { code?: string }).code
+    if (code === '42703' || code === 'PGRST204' || code === 'PGRST202') {
+      return jsonError(c, 503, 'AGENDA_SCHEMA_REQUIRED', 'Apply the room agendas migration.')
+    }
+  }
   console.error('Unhandled server error', error.message)
   return jsonError(c, 500, 'SERVER_ERROR', '서버 요청을 처리하지 못했습니다.')
 })

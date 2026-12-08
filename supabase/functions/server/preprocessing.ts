@@ -33,7 +33,7 @@ export function parsePreprocessing(raw: string, count: number): NormalizedInput 
   const validText = (text: unknown, max: number) =>
     typeof text === 'string' && text.length <= max && !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(text)
   if (!value || Object.keys(value).sort().join() !== 'opinions,topic' ||
-      !validText(value.topic, 300) || !value.topic.trim() ||
+      !validText(value.topic, 300) ||
       !Array.isArray(value.opinions) || value.opinions.length !== count) {
     throw new Error('Invalid preprocessing response')
   }
@@ -45,7 +45,7 @@ export function parsePreprocessing(raw: string, count: number): NormalizedInput 
     }
   }
   return {
-    topic: value.topic.normalize('NFC').trim(),
+    topic: value.topic.normalize('NFC').trim() || '안건 정보 부족',
     opinions: value.opinions.map((opinion: NormalizedInput['opinions'][number]) => ({
       ...opinion, text: opinion.text.normalize('NFC').trim(),
     })),

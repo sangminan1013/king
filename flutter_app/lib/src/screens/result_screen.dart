@@ -8,8 +8,8 @@ import "../controller/king_controller.dart";
 import "../models/ai_verdict.dart";
 import "../theme/king_theme.dart";
 import "../widgets/royal_widgets.dart";
-import "create_room_screen.dart";
 import "summary_screen.dart";
+import "room_agenda_actions.dart";
 
 class ResultScreen extends StatefulWidget {
   const ResultScreen({required this.controller, super.key});
@@ -66,6 +66,11 @@ class _ResultScreenState extends State<ResultScreen> {
     final controller = widget.controller;
     return RoyalScaffold(
       title: l.verdict,
+      footer: !controller.isOwner &&
+              (controller.isCancelled ||
+                  (controller.isRecordSaved && controller.verdict != null))
+          ? RoomAgendaActions(controller: controller)
+          : null,
       child: controller.isCancelled
           ? CancelledRoomNotice(topic: controller.topic)
           : controller.verdict == null
@@ -189,58 +194,40 @@ class _VerdictContent extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 22),
-        Row(
-          children: [
-            Expanded(
-              child: RoyalButton(
-                label: l.newDecision,
-                style: RoyalButtonStyle.secondary,
-                onPressed: controller.isSavingRecord
-                    ? null
-                    : () {
-                        controller.startAnotherDecision();
-                        Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                CreateRoomScreen(controller: controller),
-                          ),
-                          (route) => route.isFirst,
-                        );
-                      },
-              ),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: RoyalButton(
-                label: controller.isRecordSaved
-                    ? l.viewRecord
-                    : controller.isSavingRecord
-                        ? l.finalizing
-                        : verdict.insufficient ? l.confirmWithheldRuling : l.finalize,
-                onPressed: controller.isSavingRecord ||
-                        (!controller.isOwner && !controller.isRecordSaved)
-                    ? null
-                    : () async {
-                        final confirmed = await controller.saveDecision();
-                        if (!context.mounted) return;
-                        if (!confirmed) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(l.errorMessage(
-                                  controller.roomError ?? l.finalizeError))));
-                          return;
-                        }
-                        Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) =>
-                                SummaryScreen(controller: controller)));
-                      },
-              ),
-            ),
-          ],
+        RoyalButton(
+          label: controller.isRecordSaved
+              ? l.viewRecord
+              : controller.isSavingRecord
+                  ? l.finalizing
+                  : verdict.insufficient
+                      ? l.confirmWithheldRuling
+                      : l.finalize,
+          onPressed: controller.isSavingRecord ||
+                  (!controller.isOwner && !controller.isRecordSaved)
+              ? null
+              : () async {
+                  final confirmed = await controller.saveDecision();
+                  if (!context.mounted) return;
+                  if (!confirmed) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(l.errorMessage(
+                        controller.roomError ?? l.finalizeError,
+                      )),
+                    ));
+                    return;
+                  }
+                  Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+                    builder: (_) => SummaryScreen(controller: controller),
+                  ));
+                },
         ),
+        if (controller.isOwner && controller.isRecordSaved) ...[
+          const SizedBox(height: 12),
+          RoomAgendaActions(controller: controller),
+        ],
         if (!controller.isOwner && !controller.isRecordSaved) ...[
           const SizedBox(height: 12),
           Text(l.waitingHost, textAlign: TextAlign.center),
-
         ],
         const SizedBox(height: 18),
         Text(

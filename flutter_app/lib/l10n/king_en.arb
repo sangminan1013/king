@@ -227,5 +227,14 @@
   "tyrantPriorities": "Looks for the simplest option the court can act on quickly.",
   "tyrantExample": "Enough fretting. This is what we shall do.",
   "tyrantSituations": "Low-stakes or playful decisions",
-  "inviteCaseNotice": "4-character codes are not case-sensitive."
+  "inviteCaseNotice": "4-character codes are not case-sensitive.",
+  "agendaNumber": "Agenda {number}",
+  "startNextAgenda": "Start Next Agenda",
+  "checkNextAgenda": "Check for Next Agenda",
+  "noNewAgenda": "The host has not started the next agenda yet.",
+  "agendaServerUnavailable": "The connected server does not support consecutive agendas. Connect to a server with the agenda update.",
+  "agendaSchemaRequired": "The connected database needs the consecutive agenda update.",
+  "agendaLoadError": "Could not open the current agenda. Please try again.",
+  "agendaNotAvailable": "Finish this agenda or open the latest agenda first.",
+  "@agendaNumber": {"placeholders":{"number":{"type":"int"}}}
 }

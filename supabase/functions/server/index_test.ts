@@ -20,7 +20,7 @@ const verdict = {
 }
 
 async function fixture(
-  options: { members?: string[]; authors?: string[]; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality; busy?: "busy" | "budget"; holdPreprocessing?: () => Promise<void>; transientDecision?: boolean; emptyOpinions?: boolean; abstain?: boolean; capacity?: number; language?: 'en' | 'ko'; signingKey?: JsonWebKey },
+  options: { numericOnly?: boolean; members?: string[]; authors?: string[]; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality; busy?: "busy" | "budget"; holdPreprocessing?: () => Promise<void>; transientDecision?: boolean; emptyOpinions?: boolean; abstain?: boolean; capacity?: number; language?: 'en' | 'ko'; signingKey?: JsonWebKey },
   run: (state: { aiCalls: number; writes: number; authCalls: number; savedOpinion?: string }, request: (path?: string, method?: string, user?: string, content?: string, token?: string) => Promise<Response>) => Promise<void>,
 ) {
   const members = options.members ?? ['a', 'b']
@@ -92,7 +92,7 @@ async function fixture(
     if (table === 'store_king_verdict_job') {
       const { attempt, payload: saved } = await req.json()
       assert(attempt === activeAttempt)
-      if (options.emptyOpinions || options.abstain) {
+      if (options.numericOnly || options.emptyOpinions || options.abstain) {
         assert(saved.insufficient && saved.selected_participant === null && saved.fit_score === 0)
       } else {
         assert(saved.selected_participant === selectedParticipant && saved.selected_opinion === '정규화된 의견')
@@ -127,14 +127,14 @@ async function fixture(
       return new Response(null, { status: 201 })
     }
     if (table === 'rooms') return json([{
-      id: 'room-1', invite_code: 'KING-ABC', owner_id: 'a', group_name: '그룹', topic: '안건',
+      id: 'room-1', invite_code: 'KING-ABC', owner_id: 'a', group_name: '그룹', topic: options.numericOnly ? '11112222' : '안건',
       king_personality: options.king, member_limit: capacity, verdict_language: options.language ?? 'ko', status: cancelled ? 'cancelled' : finalized ? 'finalized' : 'collecting', finalized_at: finalized || cancelled ? '2026-11-17T01:00:00Z' : null,
     }])
     if (table === 'room_members') {
       const user = url.searchParams.get('user_id')?.replace('eq.', '')
       return json(members.filter((id) => !user || id === user).map((id) => ({ user_id: id, room_id: 'room-1' })))
     }
-    if (table === 'opinions') return json(authors.map((id) => ({ id: `opinion-${id}`, author_id: id, content: `참여자 ${id}의 충분히 긴 의견입니다.`, submitted_at: '2026-11-09T00:00:00Z' })))
+    if (table === 'opinions') return json(authors.map((id) => ({ id: `opinion-${id}`, author_id: id, content: options.numericOnly ? (id === 'a' ? '1111111111' : '2222222222') : `참여자 ${id}의 충분히 긴 의견입니다.`, submitted_at: '2026-11-09T00:00:00Z' })))
     if (table === 'verdicts') return json(stored ? [storedRow] : [])
     throw new Error(`Unexpected request: ${req.method} ${url}`)
   }
@@ -436,4 +436,20 @@ Deno.test('selection can decline a verdict when no candidate is sufficiently rel
     assert((await response.json()).room.verdict.insufficient)
     assert(state.aiCalls === 2)
   })
+})
+
+Deno.test('numeric-only topic and opinions are stored as a localized insufficient verdict without calling AI', async () => {
+  for (const language of ['ko', 'en'] as const) {
+    await fixture({ numericOnly: true, king: 'iron', language }, async (state, request) => {
+      const response = await request()
+      assert(response.status === 200)
+      const { room } = await response.json()
+      assert(room.verdict.insufficient)
+      assert(room.verdict.summary === room.verdict.localized[language].summary)
+      assert(room.verdict.localized.ko.summary.startsWith('판결을 보류한다.'))
+      assert(state.aiCalls === 0 && state.writes === 1)
+      assert((await (await request()).json()).room.verdict.insufficient)
+      assert(state.writes === 1)
+    })
+  }
 })
