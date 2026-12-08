@@ -5,6 +5,7 @@ import "../../l10n/strings.dart";
 import "../controller/king_controller.dart";
 import "../theme/king_theme.dart";
 import "../widgets/royal_widgets.dart";
+import "room_agenda_actions.dart";
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({required this.controller, super.key});
@@ -34,7 +35,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
   Widget build(BuildContext context) {
     final l = context.strings;
     final controller = widget.controller;
-    final verdict = controller.verdict!.forLanguage(
+    final storedVerdict = controller.verdict;
+    if (storedVerdict == null) return RoyalScaffold(title: l.decree, child: const SizedBox.shrink());
+    final verdict = storedVerdict.forLanguage(
       Localizations.localeOf(context).languageCode,
     );
     return RoyalScaffold(
@@ -111,6 +114,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
                     showTime: true)),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          RoomAgendaActions(controller: controller),
           const SizedBox(height: 8),
           RoyalButton(
             label: l.home,

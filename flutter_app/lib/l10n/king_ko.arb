@@ -160,5 +160,11 @@
   "tyrantPriorities": "번거로운 일을 줄이고 빠르게 실행할 수 있는 선택을 택합니다.",
   "tyrantExample": "허, 고민은 여기까지다. 이쪽으로 가거라.",
   "tyrantSituations": "가벼운 고민 · 장난스러운 결정",
-  "inviteCaseNotice": "4자리 코드는 대소문자 구분 없이 입력할 수 있어요."
+  "inviteCaseNotice": "4자리 코드는 대소문자 구분 없이 입력할 수 있어요.",
+  "agendaNumber": "안건 {number}",
+  "startNextAgenda": "다음 안건 시작",
+  "checkNextAgenda": "다음 안건 확인",
+  "noNewAgenda": "방장이 아직 다음 안건을 시작하지 않았습니다.",
+  "agendaLoadError": "현재 안건을 열지 못했습니다. 다시 시도해 주세요.",
+  "agendaNotAvailable": "현재 안건을 종료하거나 최신 안건을 먼저 열어 주세요."
 }

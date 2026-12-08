@@ -25,6 +25,7 @@ class RoomSnapshot {
     required this.opinions,
     this.verdict,
     this.verdictRunning = false,
+    this.agendaNumber = 1,
     this.kingPersonality = "wise",
     this.finalizedAt,
   });
@@ -43,6 +44,7 @@ class RoomSnapshot {
   final List<String> opinions;
   final AiVerdict? verdict;
   final bool verdictRunning;
+  final int agendaNumber;
   final DateTime? finalizedAt;
 
   factory RoomSnapshot.fromJson(Map<String, dynamic> json) {
@@ -65,6 +67,7 @@ class RoomSnapshot {
           ? rawOpinions.map((value) => value.toString()).toList()
           : const [],
       verdictRunning: json["verdictRunning"] == true,
+      agendaNumber: (json["agendaNumber"] as num?)?.toInt() ?? 1,
       verdict: rawVerdict is Map<String, dynamic>
           ? AiVerdict.fromJson(rawVerdict)
           : null,
@@ -98,7 +101,7 @@ class KingApiService {
       final query = _supabase
           .from("rooms")
           .select(
-              "id, invite_code, group_name, topic, status, owner_id, created_at, finalized_at, room_members!inner(user_id)")
+              "id, invite_code, series_code, agenda_number, group_name, topic, status, owner_id, created_at, finalized_at, room_members!inner(user_id)")
           .eq("room_members.user_id", user.id)
           .order("created_at", ascending: false)
           .order("id", ascending: false)
@@ -154,6 +157,12 @@ class KingApiService {
 
   Future<RoomSnapshot> getRoom(String roomId) =>
       _roomRequest("GET", "/rooms/$roomId");
+
+  Future<RoomSnapshot> getCurrentAgenda(String roomId) =>
+      _roomRequest("GET", "/rooms/$roomId/current-agenda");
+
+  Future<RoomSnapshot> startNextAgenda(String roomId, String topic) =>
+      _roomRequest("POST", "/rooms/$roomId/next-agenda", body: {"topic": topic});
 
   Future<RoomSnapshot> submitOpinion(String roomId, String content) =>
       _roomRequest(

@@ -569,4 +569,26 @@ class KingLocalizationsEn extends KingLocalizations {
 
   @override
   String get inviteCaseNotice => '4-character codes are not case-sensitive.';
+
+  @override
+  String agendaNumber(int number) {
+    return 'Agenda $number';
+  }
+
+  @override
+  String get startNextAgenda => 'Start Next Agenda';
+
+  @override
+  String get checkNextAgenda => 'Check for Next Agenda';
+
+  @override
+  String get noNewAgenda => 'The host has not started the next agenda yet.';
+
+  @override
+  String get agendaLoadError =>
+      'Could not open the current agenda. Please try again.';
+
+  @override
+  String get agendaNotAvailable =>
+      'Finish this agenda or open the latest agenda first.';
 }

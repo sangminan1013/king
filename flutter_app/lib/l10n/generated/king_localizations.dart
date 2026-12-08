@@ -1063,6 +1063,42 @@ abstract class KingLocalizations {
   /// In en, this message translates to:
   /// **'4-character codes are not case-sensitive.'**
   String get inviteCaseNotice;
+
+  /// No description provided for @agendaNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Agenda {number}'**
+  String agendaNumber(int number);
+
+  /// No description provided for @startNextAgenda.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Next Agenda'**
+  String get startNextAgenda;
+
+  /// No description provided for @checkNextAgenda.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Next Agenda'**
+  String get checkNextAgenda;
+
+  /// No description provided for @noNewAgenda.
+  ///
+  /// In en, this message translates to:
+  /// **'The host has not started the next agenda yet.'**
+  String get noNewAgenda;
+
+  /// No description provided for @agendaLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the current agenda. Please try again.'**
+  String get agendaLoadError;
+
+  /// No description provided for @agendaNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish this agenda or open the latest agenda first.'**
+  String get agendaNotAvailable;
 }
 
 class _KingLocalizationsDelegate

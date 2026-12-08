@@ -33,6 +33,7 @@ class KingController extends ChangeNotifier {
   String? verdictError;
   Duration? verdictRetryAfter;
   String? roomError;
+  int agendaNumber = 1;
   bool isGeneratingVerdict = false;
   bool verdictRunning = false;
   bool isSavingRecord = false;
@@ -106,6 +107,20 @@ class KingController extends ChangeNotifier {
     return _runRoomAction((roomContext) async {
       final snapshot = await _api.joinRoom(normalizeInviteCode(code));
       if (roomContext == _roomContext) _apply(snapshot);
+    });
+  }
+
+  Future<RoomSnapshot> getCurrentAgenda(String id) => _api.getCurrentAgenda(id);
+
+  Future<bool> startNextAgenda(String topic) async {
+    final id = roomId;
+    if (id == null || !isOwner || roomStatus == "collecting") return false;
+    return _runRoomAction((roomContext) async {
+      final snapshot = await _api.startNextAgenda(id, topic.trim());
+      if (roomContext != _roomContext || roomId != id) return;
+      verdictError = null;
+      verdictRetryAfter = null;
+      _apply(snapshot);
     });
   }
 
@@ -285,6 +300,7 @@ class KingController extends ChangeNotifier {
     opinion = "";
     roomId = null;
     roomCode = "";
+    agendaNumber = 1;
     roomStatus = "collecting";
     memberCount = 0;
     submittedCount = 0;
@@ -350,6 +366,7 @@ class KingController extends ChangeNotifier {
     finalizedAt = snapshot.finalizedAt;
     roomId = snapshot.id;
     roomCode = snapshot.code;
+    agendaNumber = snapshot.agendaNumber;
     groupName = snapshot.groupName;
     topic = snapshot.topic;
     memberLimit = snapshot.memberLimit;

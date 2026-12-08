@@ -193,3 +193,24 @@ New verdicts are stored in Korean and English. Every participant sees the
 version that matches their app language. Earlier records retain their
 original text. When there is too little information to decide, KING records
 a withheld ruling in the selected king's voice.
+
+
+## Same-council agenda trial
+
+This experiment keeps the invite code and participants when the host starts
+another agenda. The host can open it from a confirmed or cancelled agenda.
+Participants can use **Check for Next Agenda** or re-enter with the same
+code. Previous agendas stay in history. The next agenda uses the number of
+participants carried forward, with a minimum of two.
+
+To try the interface with local sample data, run the dedicated entry point:
+
+```sh
+flutter run -d chrome -t tool/agenda_preview.dart
+```
+
+Start a new agenda as the host, then switch to the participant and choose
+**Check for Next Agenda**. Open history to compare both topics. The trial
+keeps its sample data in memory and resets on reload. Its sample verdicts
+use no remote backend. To run the real multi-user flow, apply the migrations
+and deploy the Edge Function to a test Supabase project.
