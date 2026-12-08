@@ -324,6 +324,13 @@ class KingLocalizationsEn extends KingLocalizations {
   String get recorded => 'Decision recorded';
 
   @override
+  String get confirmWithheldRuling => 'Confirm Withheld Ruling';
+
+  @override
+  String get confirmedWithheldRuling =>
+      'The withheld ruling has been recorded.';
+
+  @override
   String get confirmedDecision => 'This decision is final.';
 
   @override
@@ -395,6 +402,14 @@ class KingLocalizationsEn extends KingLocalizations {
   @override
   String get verdictWait =>
       'Wait until every court member has submitted a petition.';
+
+  @override
+  String get verdictBusy =>
+      'The verdict service is busy. Please check again shortly.';
+
+  @override
+  String get verdictDailyLimit =>
+      'The daily verdict limit has been reached. It resets at midnight UTC.';
 
   @override
   String get verdictPending =>

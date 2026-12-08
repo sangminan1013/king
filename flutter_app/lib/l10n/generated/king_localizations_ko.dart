@@ -296,6 +296,12 @@ class KingLocalizationsKo extends KingLocalizations {
   String get recorded => '결정 기록';
 
   @override
+  String get confirmWithheldRuling => '보류 기록 확정하기';
+
+  @override
+  String get confirmedWithheldRuling => '판결 보류가 기록되었습니다.';
+
+  @override
   String get confirmedDecision => '확정된 결정입니다.';
 
   @override
@@ -361,6 +367,13 @@ class KingLocalizationsKo extends KingLocalizations {
 
   @override
   String get verdictWait => '설정한 참여 인원 모두가 제출할 때까지 기다려 주세요.';
+
+  @override
+  String get verdictBusy => '평결 요청이 많습니다. 잠시 후 다시 확인해 주세요.';
+
+  @override
+  String get verdictDailyLimit =>
+      '오늘 평결 생성 한도에 도달했습니다. 한국 시간 오전 9시에 한도가 초기화됩니다.';
 
   @override
   String get verdictPending => '평결이 아직 준비되지 않았습니다. 다시 확인해 주세요.';

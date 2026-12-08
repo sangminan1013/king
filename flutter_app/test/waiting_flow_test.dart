@@ -23,6 +23,7 @@ class WaitingApi extends KingApiService {
   int members = 2;
   bool hasSubmitted = true;
   bool stored = false;
+  bool verdictRunning = false;
   bool failRefresh = false;
   bool failVerdict = false;
   int verdictRequests = 0;
@@ -43,6 +44,7 @@ class WaitingApi extends KingApiService {
         isOwner: isOwner,
         hasSubmitted: hasSubmitted,
         opinions: stored ? ['첫 번째 의견', '두 번째 의견'] : [],
+        verdictRunning: verdictRunning,
         verdict: stored
             ? const AiVerdict(
                 title: '함께 정한 메뉴',
@@ -274,6 +276,25 @@ void main() {
     expect(find.byType(ResultScreen), findsOneWidget);
     expect(find.text('함께 정한 메뉴'), findsOneWidget);
     expect(api.verdictRequests, 1);
+  });
+
+  testWidgets('a running verdict is polled without submitting another job',
+      (tester) async {
+    final api = WaitingApi()
+      ..submitted = 2
+      ..verdictRunning = true;
+    final controller = KingController(api: api);
+    await controller.openRoom('room');
+    await show(tester, WaitingScreen(controller: controller));
+    expect(api.verdictRequests, 0);
+    expect(find.byType(ResultScreen), findsNothing);
+
+    api.verdictRunning = false;
+    api.stored = true;
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(find.byType(ResultScreen), findsOneWidget);
+    expect(api.verdictRequests, 0);
   });
 
   testWidgets('saved result is opened without requesting another verdict',

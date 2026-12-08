@@ -74,7 +74,10 @@ class _ResultScreenState extends State<ResultScreen> {
               onRetry: () => Navigator.of(context).maybePop(),
             )
           : _VerdictContent(
-              controller: controller, verdict: controller.verdict!),
+              controller: controller,
+              verdict: controller.verdict!.forLanguage(
+                Localizations.localeOf(context).languageCode,
+              )),
     );
   }
 }
@@ -146,44 +149,45 @@ class _VerdictContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        RoyalPanel(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                color: KingColors.burgundyDark,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l.verdictReasons,
-                        style: const TextStyle(
-                          color: KingColors.paperLight,
-                          fontWeight: FontWeight.w700,
+        if (!verdict.insufficient)
+          RoyalPanel(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  color: KingColors.burgundyDark,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.verdictReasons,
+                          style: const TextStyle(
+                            color: KingColors.paperLight,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                        child: Text(
-                      l.fitScore(verdict.fitScore),
-                      style: const TextStyle(
-                        color: KingColors.goldLight,
-                        fontFamily: KingTheme.sans,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    )),
-                  ],
+                      const SizedBox(width: 8),
+                      Flexible(
+                          child: Text(
+                        l.fitScore(verdict.fitScore),
+                        style: const TextStyle(
+                          color: KingColors.goldLight,
+                          fontFamily: KingTheme.sans,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )),
+                    ],
+                  ),
                 ),
-              ),
-              for (final reason in verdict.reasons)
-                _Reason(title: reason.title, detail: reason.detail),
-            ],
+                for (final reason in verdict.reasons)
+                  _Reason(title: reason.title, detail: reason.detail),
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: 22),
         Row(
           children: [
@@ -212,7 +216,7 @@ class _VerdictContent extends StatelessWidget {
                     ? l.viewRecord
                     : controller.isSavingRecord
                         ? l.finalizing
-                        : l.finalize,
+                        : verdict.insufficient ? l.confirmWithheldRuling : l.finalize,
                 onPressed: controller.isSavingRecord ||
                         (!controller.isOwner && !controller.isRecordSaved)
                     ? null

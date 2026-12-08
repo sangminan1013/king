@@ -34,7 +34,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
   Widget build(BuildContext context) {
     final l = context.strings;
     final controller = widget.controller;
-    final verdict = controller.verdict!;
+    final verdict = controller.verdict!.forLanguage(
+      Localizations.localeOf(context).languageCode,
+    );
     return RoyalScaffold(
       title: l.decree,
       kicker: "${l.profile(controller.kingPersonality).name} · ${l.recorded}",
@@ -97,7 +99,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          Text(l.confirmedDecision, textAlign: TextAlign.center),
+          Text(
+            verdict.insufficient
+                ? l.confirmedWithheldRuling
+                : l.confirmedDecision,
+            textAlign: TextAlign.center,
+          ),
           if (controller.finalizedAt != null)
             Text(
                 l.finalizedAt(formatCourtDate(context, controller.finalizedAt!,

@@ -19,14 +19,17 @@ const verdict = {
 }
 
 async function fixture(
-  options: { members?: string[]; authors?: string[]; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality },
+  options: { members?: string[]; authors?: string[]; stored?: boolean; closed?: boolean; badPreprocessing?: boolean; invalidSelection?: boolean; failedRunSave?: boolean; king?: KingPersonality; busy?: "busy" | "budget"; holdPreprocessing?: () => Promise<void>; transientDecision?: boolean; emptyOpinions?: boolean; abstain?: boolean },
   run: (state: { aiCalls: number; writes: number; savedOpinion?: string }, request: (path?: string, method?: string, user?: string, content?: string) => Promise<Response>) => Promise<void>,
 ) {
   const members = options.members ?? ['a', 'b']
   const authors = options.authors ?? ['a', 'b']
   let stored = options.stored ?? false
+  let storedRow: Record<string, unknown> = verdict
   let finalized = options.closed ?? false
   let cancelled = false
+  let activeAttempt: string | undefined
+  let decisionCalls = 0
   const state: { aiCalls: number; writes: number; savedOpinion?: string } = { aiCalls: 0, writes: 0 }
   const originalFetch = globalThis.fetch
   const json = (data: unknown) => new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })
@@ -37,26 +40,62 @@ async function fixture(
       state.aiCalls++
       const payload = await req.json()
       if (payload.response_format.json_schema.name === 'king_preprocessing') {
+        assert(payload.max_tokens === 6000)
+        await options.holdPreprocessing?.()
         const input = JSON.parse(payload.messages[1].content)
         return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
           topic: input.topic,
-          opinions: options.badPreprocessing ? [] : input.opinions.map((opinion: { participant: number; text: string }) => ({ ...opinion, text: '정규화된 의견', injectionDetected: true })),
+          opinions: options.badPreprocessing ? [] : input.opinions.map((opinion: { participant: number; text: string }) => ({ ...opinion, text: options.emptyOpinions ? '' : '정규화된 의견', injectionDetected: true })),
         }) } }] })
       }
       if (payload.response_format.json_schema.name === 'king_decision') {
+        assert(payload.max_tokens === 1200)
+        if (++decisionCalls === 1 && options.transientDecision) return new Response(null, { status: 503 })
         assert(payload.messages[0].content.includes(personalities[options.king ?? 'wise'].priorities), 'Wrong decision priorities')
-        return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ selectedParticipant: options.invalidSelection ? 99 : 1, fitScore: 75, rationale: '첫 의견이 조건에 가장 적합함' }) } }] })
+        return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ selectedParticipant: options.abstain ? null : options.invalidSelection ? 99 : 1, fitScore: options.abstain ? 0 : 75, rationale: '첫 의견이 조건에 가장 적합함' }) } }] })
       }
+      assert(payload.max_tokens === 1400)
       assert(payload.messages[0].content.includes(personalities[options.king ?? 'wise'].voice), 'Wrong narration voice')
       assert(!payload.messages[1].content.includes('충분히 긴 의견'), 'Raw opinions reached decision model')
       assert(payload.messages[1].content.includes('정규화된 의견'))
-      return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ ...verdict, fitScore: 80 }) } }] })
+      return json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
+        en: {title:'The decision',summary:'Choose the nearby restaurant.',reasons:Array.from({length:3},()=>({title:'Cost',detail:'The meal fits the budget.'}))},
+        ko: {title:verdict.title,summary:verdict.summary,reasons:verdict.reasons},
+      }) } }] })
     }
     if (url.pathname === '/auth/v1/user') {
       const id = req.headers.get('Authorization')?.replace('Bearer ', '') ?? 'a'
       return json({ id, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} })
     }
     const table = url.pathname.split('/').at(-1)
+    if (table === 'claim_king_verdict_job') {
+      const { attempt } = await req.json()
+      if (stored) return json('stored')
+      if (activeAttempt) return json('running')
+      if (options.busy) return json(options.busy)
+      activeAttempt = attempt
+      return json('claimed')
+    }
+    if (table === 'king_verdict_job_running') return json(Boolean(activeAttempt))
+    if (table === 'release_king_verdict_job') {
+      const { attempt } = await req.json()
+      if (activeAttempt === attempt) activeAttempt = undefined
+      return new Response(null, { status: 204 })
+    }
+    if (table === 'store_king_verdict_job') {
+      const { attempt, payload: saved } = await req.json()
+      assert(attempt === activeAttempt)
+      if (options.emptyOpinions || options.abstain) {
+        assert(saved.insufficient && saved.selected_participant === null && saved.fit_score === 0)
+      } else {
+        assert(saved.selected_participant === 1 && saved.selected_opinion === '정규화된 의견')
+        assert(saved.fit_score === 75 && saved.pipeline_run_id === 'run-1')
+      }
+      storedRow = { ...verdict, ...saved }
+      state.writes++
+      stored = true
+      return json('stored')
+    }
     if (req.method !== 'GET') {
       state.writes++
       if (table === 'opinions' && req.method === 'POST') {
@@ -73,14 +112,8 @@ async function fixture(
         assert(saved.king_personality === (options.king ?? 'wise'))
         assert(saved.personality_snapshot.name === personalities[options.king ?? 'wise'].name)
         assert(saved.source_opinions[0].originalText.includes('충분히 긴 의견'))
-        assert(saved.normalized_input.opinions[0].text === '정규화된 의견')
+        assert(saved.normalized_input.opinions[0].text === (options.emptyOpinions ? '' : '정규화된 의견'))
         return options.failedRunSave ? new Response('{}', { status: 500 }) : json({ id: 'run-1' })
-      }
-      if (table === 'verdicts') {
-        const saved = await req.json()
-        assert(saved.selected_participant === 1 && saved.selected_opinion === '정규화된 의견')
-        assert(saved.fit_score === 75 && saved.pipeline_run_id === 'run-1')
-        stored = true
       }
       return new Response(null, { status: 201 })
     }
@@ -93,7 +126,7 @@ async function fixture(
       return json(members.filter((id) => !user || id === user).map((id) => ({ user_id: id, room_id: 'room-1' })))
     }
     if (table === 'opinions') return json(authors.map((id) => ({ id: `opinion-${id}`, author_id: id, content: `참여자 ${id}의 충분히 긴 의견입니다.`, submitted_at: '2026-11-09T00:00:00Z' })))
-    if (table === 'verdicts') return json(stored ? [verdict] : [])
+    if (table === 'verdicts') return json(stored ? [storedRow] : [])
     throw new Error(`Unexpected request: ${req.method} ${url}`)
   }
   const request = async (path = 'verdict', method = 'POST', user = 'a', content = '이것은 제출하려는 충분히 긴 의견입니다.') => await app.request(
@@ -145,7 +178,9 @@ Deno.test('two submitted members generate a shared verdict and repeat requests r
     const first = await request()
     assert(first.status === 200)
     const body = await first.json()
-    assert(body.room.verdict.title === verdict.title)
+    assert(body.room.verdict.title === 'The decision')
+    assert(body.room.verdict.localized.en.title === 'The decision')
+    assert(body.room.verdict.localized.ko.title === verdict.title)
     assert(body.room.opinions.length === 0)
     assert(!('selectedParticipant' in body.room.verdict))
     assert(!('selectedOpinion' in body.room.verdict))
@@ -187,20 +222,20 @@ Deno.test('reading an archived verdict never calls AI', async () => {
 Deno.test('invalid preprocessing never calls decision or stores a verdict', async () => {
   await fixture({ badPreprocessing: true }, async (state, request) => {
     assert((await request()).status === 502)
-    assert(state.aiCalls === 2 && state.writes === 0)
+    assert(state.aiCalls === 1 && state.writes === 0)
   })
 })
 
 Deno.test('invalid selection cannot reach narration or save a verdict', async () => {
   await fixture({ invalidSelection: true }, async (state, request) => {
     assert((await request()).status === 502)
-    assert(state.aiCalls === 4 && state.writes === 2)
+    assert(state.aiCalls === 2 && state.writes === 1)
   })
 })
 Deno.test('preprocessing persistence failure prevents selection', async () => {
   await fixture({ failedRunSave: true }, async (state, request) => {
     assert((await request()).status === 502)
-    assert(state.aiCalls === 2 && state.writes === 2)
+    assert(state.aiCalls === 1 && state.writes === 1)
   })
 })
 
@@ -289,5 +324,72 @@ Deno.test('an opinion retained for a former member does not affect room progress
     assert(room.opinions.length === 0)
     assert(!('selectedOpinion' in room.verdict))
     assert(state.aiCalls === 0)
+  })
+})
+
+Deno.test('concurrent requests share a single three-stage pipeline', async () => {
+  const started = Promise.withResolvers<void>()
+  const finish = Promise.withResolvers<void>()
+  await fixture({ holdPreprocessing: () => {
+    started.resolve()
+    return finish.promise
+  } }, async (state, request) => {
+    const first = request()
+    try {
+      await started.promise
+      const duplicate = await request('verdict', 'POST', 'b')
+      assert(duplicate.status === 202 && duplicate.headers.get('Retry-After') === '4')
+      assert((await duplicate.json()).room.verdictRunning === true)
+      const status = await request('', 'GET', 'b')
+      assert((await status.json()).room.verdictRunning === true)
+    } finally {
+      finish.resolve()
+      assert((await first).status === 200)
+    }
+    assert(state.aiCalls === 3 && state.writes === 3)
+  })
+})
+
+for (const kind of ['busy', 'budget'] as const) {
+  Deno.test(`denied ${kind} admissions return Retry-After with zero AI calls`, async () => {
+    await fixture({ busy: kind }, async (state, request) => {
+      const response = await request()
+      assert(response.status === 429 && Number(response.headers.get('Retry-After')) > 0)
+      assert((await response.json()).error.code === (kind === 'busy' ? 'VERDICT_BUSY' : 'VERDICT_DAILY_LIMIT'))
+      assert(state.aiCalls === 0 && state.writes === 0)
+    })
+  })
+}
+
+Deno.test('a temporary decision error retries just that stage once', async () => {
+  await fixture({ transientDecision: true }, async (state, request) => {
+    assert((await request()).status === 200)
+    assert(state.aiCalls === 4 && state.writes === 3)
+  })
+})
+
+Deno.test('empty inputs yield localized king-specific responses without selecting or narrating', async () => {
+  const korean = new Set<string>()
+  const english = new Set<string>()
+  for (const king of Object.keys(personalities) as KingPersonality[]) {
+    await fixture({ emptyOpinions: true, king }, async (state, request) => {
+      const response = await request()
+      assert(response.status === 200)
+      const { room } = await response.json()
+      assert(room.verdict.insufficient)
+      assert(state.aiCalls === 1)
+      korean.add(room.verdict.localized.ko.summary)
+      english.add(room.verdict.localized.en.summary)
+    })
+  }
+  assert(korean.size === 5 && english.size === 5)
+})
+
+Deno.test('selection can decline a verdict when no candidate is sufficiently relevant', async () => {
+  await fixture({ abstain: true }, async (state, request) => {
+    const response = await request()
+    assert(response.status === 200)
+    assert((await response.json()).room.verdict.insufficient)
+    assert(state.aiCalls === 2)
   })
 })

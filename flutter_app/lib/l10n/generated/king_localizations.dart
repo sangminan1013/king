@@ -632,6 +632,18 @@ abstract class KingLocalizations {
   /// **'Decision recorded'**
   String get recorded;
 
+  /// No description provided for @confirmWithheldRuling.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Withheld Ruling'**
+  String get confirmWithheldRuling;
+
+  /// No description provided for @confirmedWithheldRuling.
+  ///
+  /// In en, this message translates to:
+  /// **'The withheld ruling has been recorded.'**
+  String get confirmedWithheldRuling;
+
   /// No description provided for @confirmedDecision.
   ///
   /// In en, this message translates to:
@@ -757,6 +769,18 @@ abstract class KingLocalizations {
   /// In en, this message translates to:
   /// **'Wait until every court member has submitted a petition.'**
   String get verdictWait;
+
+  /// No description provided for @verdictBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The verdict service is busy. Please check again shortly.'**
+  String get verdictBusy;
+
+  /// No description provided for @verdictDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The daily verdict limit has been reached. It resets at midnight UTC.'**
+  String get verdictDailyLimit;
 
   /// No description provided for @verdictPending.
   ///

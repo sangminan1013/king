@@ -94,6 +94,8 @@ extension CourtStrings on KingLocalizations {
         "server:OWNER_REQUIRED" => ownerRequired,
         "server:NO_VERDICT" => noVerdict,
         "server:VERDICT_FAILED" => verdictError,
+        "server:VERDICT_BUSY" => verdictBusy,
+        "server:VERDICT_DAILY_LIMIT" => verdictDailyLimit,
         "server:SERVER_ERROR" => serverError,
         String code when code.startsWith("server:") => serverError,
         _ => value,

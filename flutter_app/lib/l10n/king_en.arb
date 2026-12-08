@@ -142,6 +142,8 @@
   "reviewVerdict": "The verdict is an AI recommendation based on the group’s petitions. Review important decisions together.",
   "decree": "Royal Decree",
   "recorded": "Decision recorded",
+  "confirmWithheldRuling": "Confirm Withheld Ruling",
+  "confirmedWithheldRuling": "The withheld ruling has been recorded.",
   "confirmedDecision": "This decision is final.",
   "finalizedAt": "Confirmed: {date}",
   "@finalizedAt": {
@@ -177,6 +179,8 @@
   "invalidResponse": "Could not read the server response.",
   "verdictMissing": "Could not find the saved verdict.",
   "verdictWait": "Wait until every court member has submitted a petition.",
+  "verdictBusy": "The verdict service is busy. Please check again shortly.",
+  "verdictDailyLimit": "The daily verdict limit has been reached. It resets at midnight UTC.",
   "verdictPending": "The verdict is still pending. Please check again.",
   "verdictError": "Could not obtain a verdict. Please try again shortly.",
   "finalizeUnconfirmed": "Could not verify the decision was confirmed. Please try again.",

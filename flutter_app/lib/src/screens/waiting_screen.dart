@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 
 import "../../l10n/strings.dart";
@@ -20,6 +22,7 @@ class WaitingScreen extends StatefulWidget {
 class _WaitingScreenState extends State<WaitingScreen> {
   bool checking = false;
   bool leaving = false;
+  Timer? statusPoll;
 
   @override
   void initState() {
@@ -36,26 +39,43 @@ class _WaitingScreenState extends State<WaitingScreen> {
 
   @override
   void dispose() {
+    statusPoll?.cancel();
     widget.controller.removeListener(refresh);
     super.dispose();
   }
 
-  Future<void> checkStatus() async {
-    if (checking || leaving || widget.controller.isCancelled) return;
-    setState(() => checking = true);
+  Future<void> checkStatus({bool refreshOnly = false}) async {
     final controller = widget.controller;
+    if (checking || leaving || controller.isCancelled) return;
+    statusPoll?.cancel();
+    setState(() => checking = true);
     try {
       final refreshed = await controller.refreshRoom();
       if (!mounted || ModalRoute.of(context)?.isCurrent != true || !refreshed) {
         return;
       }
-      if (controller.roomStatus == "finalized" && controller.verdict != null) {
-        showResult(archived: true);
-      } else if (!controller.isCancelled && controller.hasSubmitted && controller.allOpinionsSubmitted) {
+      if (controller.verdict != null) {
+        showResult(archived: controller.roomStatus == "finalized");
+      } else if (!refreshOnly &&
+          !controller.verdictRunning &&
+          !controller.isCancelled &&
+          controller.hasSubmitted &&
+          controller.allOpinionsSubmitted) {
         final ready = await controller.generateVerdict();
         if (mounted && ready && ModalRoute.of(context)?.isCurrent == true) {
           showResult(archived: controller.roomStatus == "finalized");
         }
+      }
+      if (mounted &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          controller.verdictRunning &&
+          !controller.isCancelled &&
+          !leaving) {
+        statusPoll = Timer(const Duration(seconds: 4), () {
+          if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+            unawaited(checkStatus(refreshOnly: true));
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => checking = false);
@@ -93,7 +113,9 @@ class _WaitingScreenState extends State<WaitingScreen> {
           const RoyalCrest(),
           const SizedBox(height: 20),
           Text(
-            controller.isGeneratingVerdict ? l.deliberating : l.sealed,
+            controller.isGeneratingVerdict || controller.verdictRunning
+                ? l.deliberating
+                : l.sealed,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineMedium,
           ),
@@ -133,7 +155,9 @@ class _WaitingScreenState extends State<WaitingScreen> {
           RoyalButton(
             label: checking ? l.checking : l.checkStatus,
             icon: Icons.refresh,
-            onPressed: checking || leaving ? null : checkStatus,
+            onPressed: checking || leaving
+                ? null
+                : () => checkStatus(refreshOnly: controller.verdictRunning),
           ),
           const SizedBox(height: 12),
           Text(

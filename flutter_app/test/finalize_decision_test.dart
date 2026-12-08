@@ -69,6 +69,23 @@ Future<KingController> show(WidgetTester tester, FinalizeApi api,
 }
 
 void main() {
+  test('stored verdict selects the device language and preserves outcome', () {
+    final verdict = AiVerdict.fromJson({
+      'title': 'Stored in English',
+      'summary': 'A legacy-compatible summary.',
+      'fitScore': 0,
+      'insufficient': true,
+      'localized': {
+        'ko': {'title': '정보 부족', 'summary': '판결을 보류하노라.'},
+        'en': {'title': 'Insufficient information', 'summary': 'Ruling withheld.'},
+      },
+    });
+    expect(verdict.forLanguage('ko').summary, '판결을 보류하노라.');
+    expect(verdict.forLanguage('en').summary, 'Ruling withheld.');
+    expect(verdict.forLanguage('ko').insufficient, isTrue);
+    expect(decision.forLanguage('en'), same(decision));
+  });
+
   testWidgets(
       'confirm finalizes before showing record, with no second save button',
       (tester) async {

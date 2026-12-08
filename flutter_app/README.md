@@ -176,3 +176,20 @@ deploy the `server` Edge Function including `invite_codes.ts`. The migration
 supports lowercase four-character codes alongside previous formats. Older clients reject four-
 character codes as too short. GitHub updates alone do not apply the migration
 or deploy the function. The public DB has not been modified.
+
+
+## Verdict capacity
+
+The server allows one active verdict per room and five active verdicts across
+the project. The waiting screen checks an active job every four
+seconds without requesting another generation.
+
+OpenRouter output is capped at 6,000 tokens for preprocessing, 1,200 for
+selection, and 1,400 for the bilingual explanation. One transient upstream server error
+per job can retry its stage. OpenRouter bills separately for usage.
+
+
+New verdicts are stored in Korean and English. Every participant sees the
+version that matches their app language. Earlier records retain their
+original text. When there is too little information to decide, KING records
+a withheld ruling in the selected king's voice.

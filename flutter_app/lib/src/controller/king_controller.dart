@@ -28,6 +28,7 @@ class KingController extends ChangeNotifier {
   String? verdictError;
   String? roomError;
   bool isGeneratingVerdict = false;
+  bool verdictRunning = false;
   bool isSavingRecord = false;
   bool isRecordSaved = false;
   DateTime? finalizedAt;
@@ -152,7 +153,7 @@ class KingController extends ChangeNotifier {
       final snapshot = await _api.getRoom(id);
       if (roomId != id) return false;
       _apply(snapshot);
-      if (isCancelled) return false;
+      if (isCancelled || verdictRunning) return false;
       if (roomStatus != "finalized" && !allOpinionsSubmitted) {
         verdictError = "ui:verdictWait";
         return false;
@@ -166,12 +167,17 @@ class KingController extends ChangeNotifier {
       if (roomId != id) return false;
       _apply(generated);
       if (verdict == null) {
-        verdictError = "ui:verdictPending";
+        if (!verdictRunning) verdictError = "ui:verdictPending";
         return false;
       }
       return true;
     } on KingApiException catch (error) {
-      verdictError = error.displayKey ?? error.message;
+      if (roomId != id) return false;
+      if (error.message == "ui:verdictRequestTimeout") {
+        verdictRunning = true;
+      } else {
+        verdictError = error.displayKey ?? error.message;
+      }
       return false;
     } catch (_) {
       verdictError = "ui:verdictError";
@@ -223,6 +229,7 @@ class KingController extends ChangeNotifier {
     hasSubmitted = false;
     isOwner = false;
     verdict = null;
+    verdictRunning = false;
     verdictError = null;
     roomError = null;
     isRecordSaved = false;
@@ -276,6 +283,7 @@ class KingController extends ChangeNotifier {
     isOwner = snapshot.isOwner;
     hasSubmitted = snapshot.hasSubmitted;
     verdict = snapshot.verdict;
+    verdictRunning = snapshot.verdictRunning;
     opinions = snapshot.opinions;
     isRecordSaved = snapshot.status == "finalized";
   }

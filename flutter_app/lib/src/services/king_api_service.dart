@@ -23,6 +23,7 @@ class RoomSnapshot {
     required this.hasSubmitted,
     required this.opinions,
     this.verdict,
+    this.verdictRunning = false,
     this.kingPersonality = "wise",
     this.finalizedAt,
   });
@@ -40,6 +41,7 @@ class RoomSnapshot {
   final bool hasSubmitted;
   final List<String> opinions;
   final AiVerdict? verdict;
+  final bool verdictRunning;
   final DateTime? finalizedAt;
 
   factory RoomSnapshot.fromJson(Map<String, dynamic> json) {
@@ -61,6 +63,7 @@ class RoomSnapshot {
       opinions: rawOpinions is List
           ? rawOpinions.map((value) => value.toString()).toList()
           : const [],
+      verdictRunning: json["verdictRunning"] == true,
       verdict: rawVerdict is Map<String, dynamic>
           ? AiVerdict.fromJson(rawVerdict)
           : null,
@@ -184,8 +187,15 @@ class KingApiService {
       });
     if (body != null) request.body = jsonEncode(body);
 
-    final streamed = await _http.send(request);
-    final response = await http.Response.fromStream(streamed);
+    final generatingVerdict = method == "POST" && path.endsWith("/verdict");
+    final response = await _http.send(request)
+        .then(http.Response.fromStream)
+        .timeout(
+          Duration(seconds: generatingVerdict ? 110 : 15),
+          onTimeout: () => throw KingApiException(
+            generatingVerdict ? "ui:verdictRequestTimeout" : "ui:networkError",
+          ),
+        );
     final decoded = response.body.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
