@@ -188,6 +188,12 @@ abstract class KingLocalizations {
   /// **'Your guest session stays on this device. Signing out or clearing app data removes access to that identity.'**
   String get guestWarning;
 
+  /// No description provided for @guestSignOutWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing out ends this guest session. You will lose access to its court records.'**
+  String get guestSignOutWarning;
+
   /// No description provided for @guestLoading.
   ///
   /// In en, this message translates to:
@@ -403,6 +409,12 @@ abstract class KingLocalizations {
   /// In en, this message translates to:
   /// **'Convening the court…'**
   String get creating;
+
+  /// No description provided for @creationContinues.
+  ///
+  /// In en, this message translates to:
+  /// **'If you leave now, the court may still be created. Check Court Records to reopen it.'**
+  String get creationContinues;
 
   /// No description provided for @joinHeading.
   ///
@@ -770,12 +782,6 @@ abstract class KingLocalizations {
   /// **'Wait until every court member has submitted a petition.'**
   String get verdictWait;
 
-  /// No description provided for @verdictBusy.
-  ///
-  /// In en, this message translates to:
-  /// **'The verdict service is busy. Please check again shortly.'**
-  String get verdictBusy;
-
   /// No description provided for @verdictDailyLimit.
   ///
   /// In en, this message translates to:
@@ -787,6 +793,18 @@ abstract class KingLocalizations {
   /// In en, this message translates to:
   /// **'The verdict is still pending. Please check again.'**
   String get verdictPending;
+
+  /// No description provided for @verdictBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Many courts are waiting for a verdict. Your petition is saved.'**
+  String get verdictBusy;
+
+  /// No description provided for @verdictAutomaticCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll check again automatically while this screen is open.'**
+  String get verdictAutomaticCheck;
 
   /// No description provided for @verdictError.
   ///

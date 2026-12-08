@@ -1,0 +1,29 @@
+[
+  {
+    "participants": 2,
+    "members": 2,
+    "overCapacityRejected": 1,
+    "duplicateOpinionsRejected": 2,
+    "winners": 1,
+    "verdictSelectedParticipant": 2,
+    "elapsedMs": 19
+  },
+  {
+    "participants": 12,
+    "members": 12,
+    "overCapacityRejected": 1,
+    "duplicateOpinionsRejected": 12,
+    "winners": 1,
+    "verdictSelectedParticipant": 12,
+    "elapsedMs": 24
+  },
+  {
+    "participants": 30,
+    "members": 30,
+    "overCapacityRejected": 1,
+    "duplicateOpinionsRejected": 30,
+    "winners": 1,
+    "verdictSelectedParticipant": 30,
+    "elapsedMs": 30
+  }
+]

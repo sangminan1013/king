@@ -1,0 +1,9 @@
+{
+    "rooms":  30,
+    "guests":  60,
+    "initialBusy":  29,
+    "recovered":  30,
+    "modelCalls":  91,
+    "peakClaims":  2,
+    "peakModelCalls":  2
+}

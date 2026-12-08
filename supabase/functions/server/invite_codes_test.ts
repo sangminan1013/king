@@ -1,4 +1,5 @@
 import { app } from './index.tsx'
+import { mockToken } from './test_auth.ts'
 import { normalizeInviteCode, randomInviteCode } from './invite_codes.ts'
 
 const assert = (ok: unknown, message = 'Assertion failed') => {
@@ -27,14 +28,14 @@ Deno.env.set('SUPABASE_ANON_KEY', 'test-anon')
 
 async function withRoom(
   code: string,
-  run: (state: { inserted: string[]; requested: string[]; recovered: boolean }, request: (path: string, body: unknown) => Promise<Response>) => Promise<void>,
+  run: (state: { inserted: string[]; requested: string[]; recovered: boolean; capacity: number; language: string }, request: (path: string, body: unknown) => Promise<Response>) => Promise<void>,
 ) {
-  const state = { inserted: [] as string[], requested: [] as string[], recovered: false }
+  const state = { inserted: [] as string[], requested: [] as string[], recovered: false, capacity: 2, language: 'ko' }
   const originalFetch = globalThis.fetch
   const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
     status, headers: { 'Content-Type': 'application/json' },
   })
-  const room = () => ({ id: 'room', invite_code: code, owner_id: 'host', group_name: '팀', topic: '안건', member_limit: 2, status: 'collecting', king_personality: 'wise' })
+  const room = () => ({ id: 'room', invite_code: code, owner_id: 'host', group_name: '팀', topic: '안건', member_limit: state.capacity, verdict_language: state.language, status: 'collecting', king_personality: 'wise' })
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init)
     const url = new URL(request.url)
@@ -54,6 +55,8 @@ async function withRoom(
     if (table === 'rooms' && request.method === 'POST') {
       const payload = await request.json()
       state.inserted.push(payload.invite_code)
+      state.capacity = payload.member_limit
+      state.language = payload.verdict_language
       code = payload.invite_code
       return json(room(), 201)
     }
@@ -68,7 +71,7 @@ async function withRoom(
     throw new Error(`Unexpected request: ${request.method} ${url}`)
   }
   const request = async (path: string, body: unknown) => await app.request(`/server/${path}`, {
-    method: 'POST', headers: { Authorization: 'Bearer host', 'Content-Type': 'application/json' },
+    method: 'POST', headers: { Authorization: `Bearer ${mockToken('host')}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
   try { await run(state, request) } finally { globalThis.fetch = originalFetch }
@@ -76,11 +79,12 @@ async function withRoom(
 
 Deno.test('a newly issued four-character code can be used to join the same room', async () => {
   await withRoom('', async (state, request) => {
-    const response = await request('rooms', { groupName: '팀', topic: '안', memberLimit: 2 })
+    const response = await request('rooms', { groupName: '팀', topic: '안', memberLimit: 30, verdictLanguage: 'en' })
     assert(response.status === 201)
     const body = await response.json()
     assert(state.inserted.length === 1)
     assert(body.room.code === state.inserted[0] && body.room.code.length === 4)
+    assert(body.room.memberLimit === 30 && state.language === 'en')
     assert(typeof body.ownerToken === 'string')
 
     const joined = await request('rooms/join', { code: body.room.code.toUpperCase() })

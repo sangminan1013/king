@@ -1,0 +1,29 @@
+{
+  "participants": 30,
+  "phases": [
+    {
+      "name": "independent guest sessions",
+      "elapsedMs": 15975
+    },
+    {
+      "name": "host configures room and copies invite",
+      "elapsedMs": 12037
+    },
+    {
+      "name": "guests join concurrently",
+      "elapsedMs": 3436
+    },
+    {
+      "name": "all participants submit concurrently",
+      "elapsedMs": 3127
+    },
+    {
+      "name": "all participants receive the verdict",
+      "elapsedMs": 1554
+    },
+    {
+      "name": "owner finalizes and guest reopens record",
+      "elapsedMs": 1590
+    }
+  ]
+}

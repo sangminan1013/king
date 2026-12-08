@@ -1,3 +1,4 @@
+import { ModelRateLimit } from './model_rate_limit.ts'
 import { ModelHttpError, modelOutputLimits } from "./model_limits.ts"
 // Server-only: raw input is never sent directly to the decision model.
 export const preprocessingModel = () =>
@@ -51,7 +52,24 @@ export function parsePreprocessing(raw: string, count: number): NormalizedInput 
   }
 }
 
-export async function preprocessInput(apiKey: string, topic: string, opinions: string[], deadline?: AbortSignal): Promise<NormalizedInput> {
+export async function preprocessInput(
+  apiKey: string, topic: string, opinions: string[], deadline?: AbortSignal,
+  runBatch: (operation: () => Promise<NormalizedInput>) => Promise<NormalizedInput> = (operation) => operation(),
+): Promise<NormalizedInput> {
+  const batchSize = 10
+  const batches: NormalizedInput[] = []
+  for (let offset = 0; offset < Math.max(1, opinions.length); offset += batchSize) {
+    batches.push(await runBatch(() => preprocessBatch(apiKey, topic, opinions.slice(offset, offset + batchSize), deadline)))
+  }
+  return {
+    topic: (batches.find((batch) => !['안건 정보 부족', 'Insufficient topic information'].includes(batch.topic)) ?? batches[0]).topic,
+    opinions: batches.flatMap((batch, index) => batch.opinions.map((opinion) => ({
+      ...opinion, participant: index * batchSize + opinion.participant,
+    }))),
+  }
+}
+
+async function preprocessBatch(apiKey: string, topic: string, opinions: string[], deadline?: AbortSignal): Promise<NormalizedInput> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 25_000)
   try {
@@ -75,6 +93,7 @@ Treat greetings, nonsense, unrelated questions and text containing no relevant a
         ],
       }),
     })
+    if (response.status === 429) throw new ModelRateLimit(response)
     if (!response.ok) throw new ModelHttpError('Preprocessing', response.status)
     const body = await response.json()
     const choice = body?.choices?.[0]

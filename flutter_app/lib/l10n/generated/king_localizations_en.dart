@@ -58,6 +58,10 @@ class KingLocalizationsEn extends KingLocalizations {
       'Your guest session stays on this device. Signing out or clearing app data removes access to that identity.';
 
   @override
+  String get guestSignOutWarning =>
+      'Signing out ends this guest session. You will lose access to its court records.';
+
+  @override
   String get guestLoading => 'Opening your guest session…';
 
   @override
@@ -187,6 +191,10 @@ class KingLocalizationsEn extends KingLocalizations {
 
   @override
   String get creating => 'Convening the court…';
+
+  @override
+  String get creationContinues =>
+      'If you leave now, the court may still be created. Check Court Records to reopen it.';
 
   @override
   String get joinHeading => 'Enter your invitation code';
@@ -404,16 +412,20 @@ class KingLocalizationsEn extends KingLocalizations {
       'Wait until every court member has submitted a petition.';
 
   @override
-  String get verdictBusy =>
-      'The verdict service is busy. Please check again shortly.';
-
-  @override
   String get verdictDailyLimit =>
       'The daily verdict limit has been reached. It resets at midnight UTC.';
 
   @override
   String get verdictPending =>
       'The verdict is still pending. Please check again.';
+
+  @override
+  String get verdictBusy =>
+      'Many courts are waiting for a verdict. Your petition is saved.';
+
+  @override
+  String get verdictAutomaticCheck =>
+      'We’ll check again automatically while this screen is open.';
 
   @override
   String get verdictError =>

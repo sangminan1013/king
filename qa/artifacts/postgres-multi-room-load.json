@@ -1,0 +1,7 @@
+{
+  "rooms": 30,
+  "admitted": 2,
+  "deferred": 28,
+  "cooldownSeconds": 17,
+  "admittedAfterCooldown": true
+}

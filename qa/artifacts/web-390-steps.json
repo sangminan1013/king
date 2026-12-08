@@ -1,0 +1,1241 @@
+{
+  "result": [
+    {
+      "id": "01-login-host",
+      "result": "observed",
+      "observation": true
+    },
+    {
+      "id": "02-login-guest",
+      "result": "observed",
+      "observation": true
+    },
+    {
+      "id": "03-empty-history",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: Court Records\n- button \"Home\"\n- group:\n  - group \"My Courts\":\n    - button \"Refresh court records\"\n  - text: Reopen courts you have joined without an invitation code. You have not joined a court yet. Convene one or join by invitation. These records belong to your current guest session."
+    },
+    {
+      "id": "04-settings",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: Settings\n- button \"Home\"\n- group:\n  - group \"Language Choose the language used throughout the app.\":\n    - radiogroup:\n      - radio \"English\" [checked]\n      - radio \"한국어 (Korean)\"\n  - button \"Home\"\n  - button \"Sign Out\""
+    },
+    {
+      "id": "05-create-empty",
+      "result": "observed",
+      "observation": {
+        "enabled": false,
+        "state": "- button \"Back\"\n- text: Convene a Court\n- button \"Home\"\n- group:\n  - textbox\n  - text: 117 characters remaining\n  - group \"Court Members Deliberation begins once every member has submitted a petition. 5 members\":\n    - button \"Remove one member\"\n    - button \"Add one member\"\n  - text: Choose Your King Each king weighs different priorities and speaks in a distinct voice.\n  - 'group \"The Wise King Calm and impartial Balances feelings, practical needs, and efficiency while considering minority concerns. Best for: Any agenda “Having heard the court, I find this the soundest course.”\"':\n    - button \"The Wise King\"\n    - button \"The Iron King\"\n    - button \"The Festive King\"\n    - button \"The Sentimental King\"\n    - button \"The Tyrant King\"\n    - button \"WarGreymon\"\n  - text: Individual petitions stay private. Deliberation begins once everyone has submitted. Enter a name. Enter a topic.\n  - button \"Convene a Court\" [disabled]"
+      }
+    },
+    {
+      "id": "06-create-boundary",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: Convene a Court\n- button \"Home\"\n- group:\n  - text: Set the agenda Court name\n  - textbox: QA Court\n  - text: 16 characters remaining Decision topic\n  - textbox: QA !? @# - choose option A. QA !? @# - choose option A. QA !? @# - choose option A. QA !? @# - choose option A. QA !? @#\n  - text: No characters remaining\n  - group \"Court Members Deliberation begins once every member has submitted a petition. 5 members\":\n    - button \"Remove one member\"\n    - button \"Add one member\"\n  - text: Choose Your King Each king weighs different priorities and speaks in a distinct voice.\n  - 'group \"The Wise King Calm and impartial Balances feelings, practical needs, and efficiency while considering minority concerns. Best for: Any agenda “Having heard the court, I find this the soundest course.”\"':\n    - button \"The Wise King\"\n    - button \"The Iron King\"\n    - button \"The Festive King\"\n    - button \"The Sentimental King\"\n    - button \"The Tyrant King\"\n    - button \"WarGreymon\""
+    },
+    {
+      "id": "06b-king-selection",
+      "result": "observed",
+      "observation": {
+        "before": "- button \"Back\"\n- text: Convene a Court\n- button \"Home\"\n- group:\n  - text: Set the agenda Court name\n  - textbox: QA Court\n  - text: 16 characters remaining Decision topic\n  - textbox: Where should we ship QA goods? !?\n  - text: 87 characters remaining\n  - group \"Court Members Deliberation begins once every member has submitted a petition. 2 members\":\n    - button \"Remove one member\" [disabled]\n    - button \"Add one member\"\n  - text: Choose Your King Each king weighs different priorities and speaks in a distinct voice.\n  - 'group \"The Iron King Decisive and efficient Prioritizes what is feasible, saves time and money, and gets the work done. Best for: Dividing tasks or scheduling “The way forward is clear. Let us proceed.”\"':\n    - button \"The Wise King\"\n    - button \"The Iron King\"\n    - button \"The Festive King\"\n    - button \"The Sentimental King\"\n    - button \"The Tyrant King\"\n    - button \"WarGreymon\"",
+        "after": "- button \"Back\"\n- text: Convene a Court\n- button \"Home\"\n- group:\n  - text: Set the agenda Court name\n  - textbox\n  - text: 16 characters remaining Decision topic\n  - textbox\n  - text: 87 characters remaining\n  - group \"Court Members Deliberation begins once every member has submitted a petition. 2 members\":\n    - button \"Remove one member\" [disabled]\n    - button \"Add one member\"\n  - text: Choose Your King Each king weighs different priorities and speaks in a distinct voice.\n  - 'group \"The Wise King Calm and impartial Balances feelings, practical needs, and efficiency while considering minority concerns. Best for: Any agenda “Having heard the court, I find this the soundest course.”\"':\n    - button \"The Wise King\"\n    - button \"The Iron King\"\n    - button \"The Festive King\"\n    - button \"The Sentimental King\"\n    - button \"The Tyrant King\"\n    - button \"WarGreymon\""
+      }
+    },
+    {
+      "id": "07-room-created",
+      "result": "observed",
+      "observation": {
+        "code": "qa09",
+        "ownerCanEnd": true
+      }
+    },
+    {
+      "id": "08-invalid-invite",
+      "result": "observed",
+      "observation": {
+        "invalid": "- button \"Back\"\n- text: Enter the Royal Court\n- button \"Home\"\n- group:\n  - text: Enter your invitation code Enter the 4-character lowercase letter-and-number code shared by the host. Invitation code\n  - textbox \"e.g. ab7x\": 12!?\n  - text: 4-character codes are not case-sensitive.\n  - button \"Enter the Royal Court\" [disabled]\n  - text: Your name and account details are private.",
+        "unknown": "- button \"Back\"\n- text: Enter the Royal Court\n- button \"Home\"\n- group:\n  - text: Enter your invitation code Enter the 4-character lowercase letter-and-number code shared by the host. Invitation code\n  - textbox \"e.g. ab7x\": zzzz\n  - text: 4-character codes are not case-sensitive.\n  - button \"Enter the Royal Court\"\n  - text: The court could not be found. Your name and account details are private.",
+        "requests": 1
+      }
+    },
+    {
+      "id": "09-join-uppercase",
+      "result": "observed",
+      "observation": {
+        "code": "qa09",
+        "guestCanEnd": false
+      }
+    },
+    {
+      "id": "10-submit-host-twice",
+      "result": "observed",
+      "observation": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae/opinions",
+            "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0",
+            "opinionLength": 300
+          }
+        ],
+        "state": "- button \"Back\"\n- text: THE WISE KING · QA09 Royal Deliberation\n- button \"Home\"\n- group:\n  - text: \"Your petition is sealed Where should we ship QA goods? !? Petitions submitted: 1 of 2\"\n  - progressbar \"50\"\n  - text: Waiting for all 2 members to submit their petitions.\n  - button \"Check Submission Status\"\n  - text: Check the latest submission count. Once everyone has submitted, the king can deliver a verdict.\n  - group \"Invitation code qa09\":\n    - button \"Copy\"\n  - group:\n    - button \"End Council\"\n  - textbox \"YOUR PETITION\" [disabled]"
+      }
+    },
+    {
+      "id": "11-room-stale-before-submit",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: ROYAL COURT QA Court\n- button \"Home\"\n- group:\n  - text: Accepting petitions 0 / 2\n  - progressbar \"TODAY’S AGENDA Where should we ship QA goods? !? 0 members have submitted petitions 0\"\n  - group \"Invitation code qa09\":\n    - button \"Copied\"\n  - textbox \"Tell the court what matters to you Share what matters, what to avoid, and what outcome you would like. Once submitted, your petition is anonymous and cannot be edited.\"\n  - text: Enter at least 10 characters in your petition. 300 characters remaining\n  - button \"Submit a Petition\" [disabled]"
+    },
+    {
+      "id": "12-verdict-loading",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: THE WISE KING · QA09 Royal Deliberation\n- button \"Home\"\n- group:\n  - text: \"The King Is Deliberating Where should we ship QA goods? !? Petitions submitted: 2 of 2\"\n  - progressbar \"100\"\n  - text: Everyone has submitted. The verdict will appear here when it is ready.\n  - button \"Checking…\" [disabled]\n  - text: Check the latest submission count. Once everyone has submitted, the king can deliver a verdict.\n  - group \"Invitation code qa09\":\n    - button \"Copy\"\n  - textbox \"YOUR PETITION\" [disabled]"
+    },
+    {
+      "id": "13-verdict-error",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: THE WISE KING · QA09 Royal Deliberation\n- button \"Home\"\n- group:\n  - text: \"Your petition is sealed Where should we ship QA goods? !? Petitions submitted: 2 of 2\"\n  - progressbar \"100\"\n  - text: Everyone has submitted. The verdict will appear here when it is ready. Could not obtain a verdict. Please try again shortly.\n  - button \"Check Submission Status\"\n  - text: Check the latest submission count. Once everyone has submitted, the king can deliver a verdict.\n  - group\n  - group \"Invitation code qa09\":\n    - button \"Copy\"\n  - textbox \"YOUR PETITION\" [disabled]"
+    },
+    {
+      "id": "14-verdict-retry",
+      "result": "observed",
+      "observation": {
+        "guestCanConfirm": false,
+        "state": "- button \"Back\"\n- text: Royal Verdict\n- button \"Home\"\n- group:\n  - text: THE WISE KING QA fixture verdict A decision from the local fixture. Reasons for the verdict Fit score 87% QA reason The fixture used both synthetic petitions.\n  - button \"Start Another Decision\"\n  - button \"Confirm Decision\" [disabled]\n  - text: Waiting for the host to confirm the decision. The verdict is an AI recommendation based on the group’s petitions. Review important decisions together."
+      }
+    },
+    {
+      "id": "15-host-verdict",
+      "result": "observed",
+      "observation": {
+        "ownerCanConfirm": true,
+        "state": "- button \"Back\"\n- text: Royal Verdict\n- button \"Home\"\n- group:\n  - text: THE WISE KING QA fixture verdict A decision from the local fixture. Reasons for the verdict Fit score 87% QA reason The fixture used both synthetic petitions.\n  - button \"Start Another Decision\"\n  - button \"Confirm Decision\"\n  - text: The verdict is an AI recommendation based on the group’s petitions. Review important decisions together."
+      }
+    },
+    {
+      "id": "16-confirm-record",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: THE WISE KING · DECISION RECORDED Royal Decree\n- button \"Home\"\n- group:\n  - text: \"DECISION RECORDED QA Court 2 members DECISION TOPIC Where should we ship QA goods? !? ROYAL VERDICT QA fixture verdict A decision from the local fixture. This decision is final. Confirmed: Dec 7, 2026 · 8:41 PM\"\n  - button \"Home\""
+    },
+    {
+      "id": "16b-guest-confirmation-sync",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: Royal Verdict\n- button \"Home\"\n- group:\n  - text: THE WISE KING QA fixture verdict A decision from the local fixture. Reasons for the verdict Fit score 87% QA reason The fixture used both synthetic petitions.\n  - button \"Start Another Decision\"\n  - button \"View Final Record\"\n  - text: The verdict is an AI recommendation based on the group’s petitions. Review important decisions together."
+    },
+    {
+      "id": "17-guest-reopen-record",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: THE WISE KING · DECISION RECORDED Royal Decree\n- button \"Home\"\n- group:\n  - text: \"DECISION RECORDED QA Court 2 members DECISION TOPIC Where should we ship QA goods? !? ROYAL VERDICT QA fixture verdict A decision from the local fixture. This decision is final. Confirmed: Dec 7, 2026 · 8:41 PM\"\n  - button \"Home\""
+    },
+    {
+      "id": "18-host-reopen-record",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: THE WISE KING · DECISION RECORDED Royal Decree\n- button \"Home\"\n- group:\n  - text: \"DECISION RECORDED QA Court 2 members DECISION TOPIC Where should we ship QA goods? !? ROYAL VERDICT QA fixture verdict A decision from the local fixture. This decision is final. Confirmed: Dec 7, 2026 · 8:41 PM\"\n  - button \"Home\""
+    },
+    {
+      "id": "19-create-cancellation-room",
+      "result": "observed",
+      "observation": "qa10"
+    },
+    {
+      "id": "20-join-disconnected",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: Enter the Royal Court\n- button \"Home\"\n- group:\n  - text: Enter your invitation code Enter the 4-character lowercase letter-and-number code shared by the host. Invitation code\n  - textbox \"e.g. ab7x\": qa10\n  - text: 4-character codes are not case-sensitive.\n  - button \"Enter the Royal Court\"\n  - text: Could not reach the server. Check your connection. Your name and account details are private."
+    },
+    {
+      "id": "21-retry-and-draft",
+      "result": "observed",
+      "observation": {
+        "state": "- button \"Back\"\n- text: ROYAL COURT QA Cancellation\n- button \"Home\"\n- group:\n  - text: Accepting petitions 0 / 5\n  - progressbar \"TODAY’S AGENDA Verify that leaving and ending are distinct. 0 members have submitted petitions 0\"\n  - group \"Invitation code qa10\":\n    - button \"Copy\"\n  - textbox \"Tell the court what matters to you Once submitted, your petition is anonymous and cannot be edited.\":\n    - /placeholder: Share what matters, what to avoid, and what outcome you would like.\n    - text: QA draft retained only until submitting.\n  - text: 260 characters remaining\n  - button \"Submit a Petition\""
+      }
+    },
+    {
+      "id": "22-reenter-by-code",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: ROYAL COURT QA Cancellation\n- button \"Home\"\n- group:\n  - text: Accepting petitions 0 / 5\n  - progressbar \"TODAY’S AGENDA Verify that leaving and ending are distinct. 0 members have submitted petitions 0\"\n  - group \"Invitation code qa10\":\n    - button \"Copy\"\n  - textbox \"Tell the court what matters to you Share what matters, what to avoid, and what outcome you would like. Once submitted, your petition is anonymous and cannot be edited.\"\n  - text: Enter at least 10 characters in your petition. 300 characters remaining\n  - button \"Submit a Petition\" [disabled]"
+    },
+    {
+      "id": "23-end-room",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: QA Cancellation\n- button \"Home\"\n- text: Ended Council Verify that leaving and ending are distinct. The host ended this council."
+    },
+    {
+      "id": "24-guest-stale-after-end",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: ROYAL COURT QA Cancellation\n- button \"Home\"\n- group:\n  - text: Accepting petitions 0 / 5\n  - progressbar \"TODAY’S AGENDA Verify that leaving and ending are distinct. 0 members have submitted petitions 0\"\n  - group \"Invitation code qa10\":\n    - button \"Copy\"\n  - textbox \"Tell the court what matters to you Share what matters, what to avoid, and what outcome you would like. Once submitted, your petition is anonymous and cannot be edited.\"\n  - text: Enter at least 10 characters in your petition. 300 characters remaining\n  - button \"Submit a Petition\" [disabled]"
+    },
+    {
+      "id": "25-submit-after-end",
+      "result": "observed",
+      "observation": "- button \"Back\"\n- text: QA Cancellation\n- button \"Home\"\n- text: Ended Council Verify that leaving and ending are distinct. The host ended this council."
+    },
+    {
+      "id": "26-leave-while-creating",
+      "result": "observed",
+      "observation": {
+        "during": "- button \"Back\"\n- text: Enter the Royal Court\n- button \"Home\"\n- group:\n  - text: Enter your invitation code Enter the 4-character lowercase letter-and-number code shared by the host. Invitation code\n  - textbox \"e.g. ab7x\": qa10\n  - text: 4-character codes are not case-sensitive.\n  - button \"Checking your invitation code…\" [disabled]\n  - text: Your name and account details are private.",
+        "after": "- button \"Back\"\n- text: Enter the Royal Court\n- button \"Home\"\n- group:\n  - text: Enter your invitation code Enter the 4-character lowercase letter-and-number code shared by the host. Invitation code\n  - textbox \"e.g. ab7x\": qa10\n  - text: 4-character codes are not case-sensitive.\n  - button \"Enter the Royal Court\"\n  - text: Your name and account details are private.",
+        "history": "- button \"Back\"\n- text: Court Records\n- button \"Home\"\n- group:\n  - group \"My Courts\":\n    - button \"Refresh court records\"\n  - text: Reopen courts you have joined without an invitation code.\n  - 'button \"QA Abandoned Create Check what happens when navigating away during a slow request. In progress · Reenter · Host qa11 · Created: Dec 7, 2026\"'\n  - 'button \"QA Cancellation Verify that leaving and ending are distinct. Ended Council · Host qa10 · Ended: Dec 7, 2026\"'\n  - 'button \"QA Court Where should we ship QA goods? !? Closed · View record · Host qa09 · Confirmed: Dec 7, 2026\"'\n  - text: These records belong to your current guest session."
+      }
+    }
+  ],
+  "events": [
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "147aab6a-f30b-4831-a0a2-06702dd7c05e"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "f4518c9c-32e8-445d-bafd-365da0557e85"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "f20ae408-07ea-4917-922d-c4ed93360897"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "fe063061-76c3-4f30-b54d-98e75cb36ea9"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "f20ae408-07ea-4917-922d-c4ed93360897"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "fe063061-76c3-4f30-b54d-98e75cb36ea9"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "f20ae408-07ea-4917-922d-c4ed93360897"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "6cef441b-2c09-4c7a-bb6d-177bcdd8f4e7"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c",
+      "topicLength": 33
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/34e616b2-66a8-4ed7-8bba-dc684ecf732b",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "6cef441b-2c09-4c7a-bb6d-177bcdd8f4e7"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/34e616b2-66a8-4ed7-8bba-dc684ecf732b/opinions",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c",
+      "opinionLength": 300
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/34e616b2-66a8-4ed7-8bba-dc684ecf732b",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/34e616b2-66a8-4ed7-8bba-dc684ecf732b",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "6cef441b-2c09-4c7a-bb6d-177bcdd8f4e7"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/34e616b2-66a8-4ed7-8bba-dc684ecf732b",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/34e616b2-66a8-4ed7-8bba-dc684ecf732b",
+      "user": "69d4ece2-3937-4478-a30a-fe1277aac08c"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98",
+      "topicLength": 33
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781/opinions",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98",
+      "opinionLength": 300
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781/opinions",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884",
+      "opinionLength": 45
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781/verdict",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781/verdict",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781/finalize",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "0406d5da-e549-40a0-99fb-894eef444884"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/4cbd4adf-8ca3-495a-929f-b6059a950781",
+      "user": "f36d3134-d876-43cf-8bb8-71a8f98cad98"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "d3815906-a023-4544-b185-1137449d56ea",
+      "topicLength": 33
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e/opinions",
+      "user": "d3815906-a023-4544-b185-1137449d56ea",
+      "opinionLength": 300
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e/opinions",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f",
+      "opinionLength": 45
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e/verdict",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "11cf3794-6547-4696-98c0-3b455a03290e"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e/verdict",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e/finalize",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "fda3a5aa-1344-4967-9199-1aeba66f9962"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/0769befe-5d75-427b-93aa-6174c039908e",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "d3815906-a023-4544-b185-1137449d56ea",
+      "topicLength": 44
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/6b0e2447-7515-4ca2-b70a-119539fbd4ed",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/6b0e2447-7515-4ca2-b70a-119539fbd4ed",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "11cf3794-6547-4696-98c0-3b455a03290e"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/6b0e2447-7515-4ca2-b70a-119539fbd4ed/cancel",
+      "user": "d3815906-a023-4544-b185-1137449d56ea"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/6b0e2447-7515-4ca2-b70a-119539fbd4ed/opinions",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f",
+      "opinionLength": 34
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/6b0e2447-7515-4ca2-b70a-119539fbd4ed",
+      "user": "1381b261-0c74-4be5-ba38-c5f4f148863f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "11cf3794-6547-4696-98c0-3b455a03290e"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77",
+      "topicLength": 33
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4/opinions",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77",
+      "opinionLength": 300
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4/opinions",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41",
+      "opinionLength": 45
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4/verdict",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "8c345ea8-72c0-425c-a45e-7c0cc4891919"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4/verdict",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4/finalize",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "eb288fcc-fe35-4c72-b0c4-fb9806d9dfa8"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/5805f4da-904d-4a91-9f3a-91e1b7691ab4",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "8c345ea8-72c0-425c-a45e-7c0cc4891919"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77",
+      "topicLength": 44
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/8627fcf4-26de-429c-8fa2-82e39ca84f8b",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/8627fcf4-26de-429c-8fa2-82e39ca84f8b",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/8627fcf4-26de-429c-8fa2-82e39ca84f8b",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/8627fcf4-26de-429c-8fa2-82e39ca84f8b/cancel",
+      "user": "5c35f738-168e-4d82-bf56-68e302550b77"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/8627fcf4-26de-429c-8fa2-82e39ca84f8b/opinions",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41",
+      "opinionLength": 34
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/8627fcf4-26de-429c-8fa2-82e39ca84f8b",
+      "user": "4f51488d-c3f9-4442-bc5a-33665f49ea41"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25",
+      "topicLength": 33
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487/opinions",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25",
+      "opinionLength": 300
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487/opinions",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f",
+      "opinionLength": 45
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487/verdict",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487/verdict",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487/finalize",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/64cc9c8c-e28b-4c53-b210-076bc9aac487",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25",
+      "topicLength": 44
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/3343594f-01e1-4cc8-94e3-244e82614db6",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/3343594f-01e1-4cc8-94e3-244e82614db6",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/3343594f-01e1-4cc8-94e3-244e82614db6",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/3343594f-01e1-4cc8-94e3-244e82614db6/cancel",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/3343594f-01e1-4cc8-94e3-244e82614db6/opinions",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f",
+      "opinionLength": 34
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/3343594f-01e1-4cc8-94e3-244e82614db6",
+      "user": "941eef63-8c17-42bc-a0a4-b95c40dcff8f"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25",
+      "topicLength": 62
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "37eb34ac-0167-45ff-b7c5-0e1be60fba25"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "fd3e065c-c20e-468f-812d-fbf1ddbb04d2"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "e8522f4c-66c8-478b-b28e-cac79c835281"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "fd3e065c-c20e-468f-812d-fbf1ddbb04d2"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/signup",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0",
+      "topicLength": 33
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae/opinions",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0",
+      "opinionLength": 300
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae/opinions",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247",
+      "opinionLength": 45
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae/verdict",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae/verdict",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae/finalize",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/f346b4eb-3276-4eac-88c8-dc123aa145ae",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0",
+      "topicLength": 44
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/d826c37b-0615-40cc-a75e-7205aa314989",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/d826c37b-0615-40cc-a75e-7205aa314989",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/join",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/d826c37b-0615-40cc-a75e-7205aa314989",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/d826c37b-0615-40cc-a75e-7205aa314989/cancel",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms/d826c37b-0615-40cc-a75e-7205aa314989/opinions",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247",
+      "opinionLength": 34
+    },
+    {
+      "method": "GET",
+      "path": "/rooms/d826c37b-0615-40cc-a75e-7205aa314989",
+      "user": "55b0ca52-62c1-447c-af64-e733b56c9247"
+    },
+    {
+      "method": "POST",
+      "path": "/rooms",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0",
+      "topicLength": 62
+    },
+    {
+      "method": "GET",
+      "path": "/rest/v1/rooms",
+      "user": "28157050-2ff9-4d5e-829c-50f0d33b90c0"
+    }
+  ]
+}

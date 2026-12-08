@@ -59,7 +59,10 @@ class HomeScreen extends StatelessWidget {
             subtitle: l.historyDescription,
             icon: Icons.history,
             style: RoyalButtonStyle.secondary,
-            onPressed: () => open(RoomHistoryScreen(controller: controller)),
+            onPressed: () {
+              controller.reset();
+              open(RoomHistoryScreen(controller: controller));
+            },
           ),
           const SizedBox(height: 8),
           TextButton.icon(

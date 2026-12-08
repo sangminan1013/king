@@ -1,4 +1,4 @@
-import "../models/invite_code.dart";
+import "dart:async";
 import "dart:convert";
 
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
@@ -7,6 +7,7 @@ import "package:supabase_flutter/supabase_flutter.dart";
 
 import "../config/supabase_config.dart";
 import "../models/ai_verdict.dart";
+import "../models/invite_code.dart";
 import "../models/room_list_entry.dart";
 
 class RoomSnapshot {
@@ -94,7 +95,7 @@ class KingApiService {
     try {
       // Use the guest JWT, never a service-role key. The existing
       // rooms_select_for_members RLS policy restricts this to joined rooms.
-      final rows = await _supabase
+      final query = _supabase
           .from("rooms")
           .select(
               "id, invite_code, group_name, topic, status, owner_id, created_at, finalized_at, room_members!inner(user_id)")
@@ -102,6 +103,7 @@ class KingApiService {
           .order("created_at", ascending: false)
           .order("id", ascending: false)
           .range(offset, offset + roomPageSize - 1);
+      final rows = await query.timeout(const Duration(seconds: 15));
       return rows.map((row) => RoomListEntry.fromJson(row, user.id)).toList();
     } on AuthException {
       throw const KingApiException("ui:sessionExpired");
@@ -120,6 +122,7 @@ class KingApiService {
     required String topic,
     required int memberLimit,
     String kingPersonality = "wise",
+    String languageCode = "ko",
   }) {
     return _roomRequest(
       "POST",
@@ -129,6 +132,7 @@ class KingApiService {
         "topic": topic,
         "memberLimit": memberLimit,
         "kingPersonality": kingPersonality,
+        "verdictLanguage": languageCode,
       },
     );
   }
@@ -177,9 +181,12 @@ class KingApiService {
       throw const KingApiException("ui:sessionExpired");
     }
 
-    final request = http.Request(
+    final generatingVerdict = method == "POST" && path.endsWith("/verdict");
+    final abort = Completer<void>();
+    final request = http.AbortableRequest(
       method,
       Uri.parse("${SupabaseConfig.functionBaseUrl}$path"),
+      abortTrigger: abort.future,
     )..headers.addAll({
         "apikey": SupabaseConfig.anonKey,
         "Authorization": "Bearer ${session.accessToken}",
@@ -187,15 +194,13 @@ class KingApiService {
       });
     if (body != null) request.body = jsonEncode(body);
 
-    final generatingVerdict = method == "POST" && path.endsWith("/verdict");
-    final response = await _http.send(request)
-        .then(http.Response.fromStream)
-        .timeout(
-          Duration(seconds: generatingVerdict ? 110 : 15),
-          onTimeout: () => throw KingApiException(
-            generatingVerdict ? "ui:verdictRequestTimeout" : "ui:networkError",
-          ),
-        );
+    final response = await _http.send(request).then(http.Response.fromStream)
+        .timeout(Duration(seconds: generatingVerdict ? 110 : 15), onTimeout: () {
+      abort.complete();
+      throw KingApiException(
+        generatingVerdict ? "ui:verdictRequestTimeout" : "ui:networkError",
+      );
+    });
     final decoded = response.body.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
@@ -205,9 +210,13 @@ class KingApiService {
       final message =
           error is Map<String, dynamic> ? error["message"]?.toString() : null;
       final code = error is Map<String, dynamic> ? error["code"] : null;
+      final retrySeconds = int.tryParse(response.headers["retry-after"] ?? "");
       throw KingApiException(
         message ?? "ui:serverError",
         displayKey: code is String ? "server:$code" : "ui:serverError",
+        retryAfter: retrySeconds == null
+            ? null
+            : Duration(seconds: retrySeconds.clamp(1, 3600)),
       );
     }
 
@@ -228,9 +237,10 @@ class KingApiService {
 }
 
 class KingApiException implements Exception {
-  const KingApiException(this.message, {this.displayKey});
+  const KingApiException(this.message, {this.displayKey, this.retryAfter});
 
   final String? displayKey;
+  final Duration? retryAfter;
 
   final String message;
 

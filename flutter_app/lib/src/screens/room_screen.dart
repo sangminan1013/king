@@ -1,3 +1,6 @@
+import "dart:async";
+import "dart:math";
+
 import "package:flutter/material.dart";
 
 import "../../l10n/strings.dart";
@@ -16,15 +19,22 @@ class RoomScreen extends StatefulWidget {
   State<RoomScreen> createState() => _RoomScreenState();
 }
 
-class _RoomScreenState extends State<RoomScreen> {
+class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
   late final TextEditingController opinionController;
   bool leaving = false;
+  bool polling = false;
+  Timer? roomPoll;
 
   @override
   void initState() {
     super.initState();
     opinionController = TextEditingController(text: widget.controller.opinion);
     widget.controller.addListener(refresh);
+    WidgetsBinding.instance.addObserver(this);
+    roomPoll = Timer.periodic(
+      Duration(milliseconds: 5000 + Random().nextInt(2000)),
+      (_) => checkRoom(),
+    );
     if (widget.controller.hasSubmitted) {
       goToWaitingIfSubmitted();
     } else {
@@ -36,18 +46,46 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(checkRoom());
+  }
+
+  Future<void> checkRoom() async {
+    if (polling ||
+        leaving ||
+        widget.controller.isCancelled ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    polling = true;
+    try {
+      await widget.controller.refreshRoom(background: true);
+    } finally {
+      polling = false;
+    }
+  }
+
   void refresh() {
     setState(() {});
     goToWaitingIfSubmitted();
   }
 
   void goToWaitingIfSubmitted() {
-    if (widget.controller.isCancelled || !widget.controller.hasSubmitted || leaving) return;
+    if (widget.controller.isCancelled ||
+        !widget.controller.hasSubmitted ||
+        leaving) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || leaving || ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
-      if (widget.controller.isCancelled || !widget.controller.hasSubmitted) return;
+      if (widget.controller.isCancelled || !widget.controller.hasSubmitted) {
+        return;
+      }
       leaving = true;
       Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
         builder: (_) => WaitingScreen(controller: widget.controller),
@@ -57,6 +95,8 @@ class _RoomScreenState extends State<RoomScreen> {
 
   @override
   void dispose() {
+    roomPoll?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(refresh);
     opinionController.dispose();
     super.dispose();
@@ -143,7 +183,8 @@ class _RoomScreenState extends State<RoomScreen> {
           ),
           const SizedBox(height: 13),
           InviteCodeTile(code: controller.roomCode),
-          if (controller.canCancelRoom) CancelRoomButton(controller: controller),
+          if (controller.canCancelRoom)
+            CancelRoomButton(controller: controller),
           const SizedBox(height: 26),
           RoyalPanel(
             child: Column(

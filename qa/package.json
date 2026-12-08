@@ -1,0 +1,22 @@
+{
+  "name": "king-ui-qa",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "fixture": "node fixture.mjs",
+    "android": "node midscene-android.mjs",
+    "browser": "node browser.mjs",
+    "room-load": "node room-load.mjs"
+  },
+  "dependencies": {
+    "@midscene/android": "1.19.0",
+    "playwright": "1.65.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "deno": "^2.9.6"
+  }
+}

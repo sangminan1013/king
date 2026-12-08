@@ -10,13 +10,13 @@ import { selectOpinion, narrationModel } from './selection.ts'
 import { personalities, isKingPersonality, personalityForRoom, type KingPersonality } from './personalities.ts'
 import { anonymizeReferences } from './privacy.ts'
 import { isRoomReady } from './readiness.ts'
+import { ModelRateLimit } from './model_rate_limit.ts'
 
 export const app = new Hono()
 const basePath = '/server'
 const verdictModel = Deno.env.get('KING_DECISION_MODEL')?.trim() || 'openai/gpt-4.1-mini'
 const verdictPromptVersion = 'king-verdict-v8-bilingual'
 const verdictTimeoutMs = 25_000
-
 type RoomRow = {
   id: string
   invite_code: string
@@ -25,6 +25,7 @@ type RoomRow = {
   topic: string
   member_limit: number
   king_personality: KingPersonality
+  verdict_language: 'en' | 'ko'
   status: 'collecting' | 'finalized' | 'cancelled'
   created_at: string
   finalized_at: string | null
@@ -101,12 +102,19 @@ const authenticatedClient = (authorization: string) =>
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
 
+// A worker reuses Supabase's public signing-key cache across room requests.
+let verificationClient: ReturnType<typeof createClient> | undefined
 const getUserId = async (authorization?: string) => {
   const token = authorization?.replace(/^Bearer\s+/i, '').trim()
   if (!token) return null
-  const { data, error } = await adminClient().auth.getUser(token)
-  if (error || !data.user) return null
-  return data.user.id
+  verificationClient ??= createClient(supabaseUrl(), Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
+    global: { fetch: (...args) => globalThis.fetch(...args) },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+  const { data, error } = await verificationClient.auth.getClaims(token)
+  const claims = data?.claims
+  if (error || claims?.role !== 'authenticated' || typeof claims.sub !== 'string') return null
+  return claims.sub
 }
 
 const requireUser = async (c: any) => {
@@ -204,6 +212,7 @@ const insertRoom = async (
   topic: string,
   memberLimit: number,
   kingPersonality: KingPersonality,
+  verdictLanguage: RoomRow['verdict_language'],
 ) => {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const admin = adminClient()
@@ -216,6 +225,7 @@ const insertRoom = async (
         topic,
         member_limit: memberLimit,
         king_personality: kingPersonality,
+        verdict_language: verdictLanguage,
       })
       .select('*')
       .single()
@@ -245,8 +255,8 @@ const requestVerdict = async (
   deadline: AbortSignal,
 ): Promise<Verdict & { runId: string | null; selectedParticipant: number | null; selectedOpinion: string | null }> => {
   const retryModel = createModelRetry(deadline)
-  const structuredInput = await retryModel(() =>
-    preprocessInput(apiKey, topic, opinions.map((o) => o.content), deadline),
+  const structuredInput = await preprocessInput(
+    apiKey, topic, opinions.map((o) => o.content), deadline, retryModel,
   )
   // Persist immediately: a later selection/narration failure must not lose preprocessing.
   const admin = adminClient()
@@ -326,6 +336,7 @@ Respond only with the specified JSON schema.
           ],
         }),
       })
+      if (response.status === 429) throw new ModelRateLimit(response)
       if (!response.ok) {
         throw new ModelHttpError('Narration', response.status)
       }
@@ -365,7 +376,8 @@ app.post(`${basePath}/rooms`, async (c) => {
   }
   const groupName = cleanText(body.groupName, 24)
   const topic = cleanText(body.topic, 120)
-  const memberLimit = Math.max(2, Math.min(12, Math.round(Number(body.memberLimit))))
+  const memberLimit = Math.max(2, Math.min(30, Math.round(Number(body.memberLimit))))
+  const verdictLanguage = body.verdictLanguage === 'en' ? 'en' : 'ko'
   if (!groupName) {
     return jsonError(c, 422, 'ROOM_TITLE_REQUIRED', '이름을 입력해 주세요.')
   }
@@ -376,7 +388,7 @@ app.post(`${basePath}/rooms`, async (c) => {
     return jsonError(c, 422, 'INVALID_ROOM', '회의 이름과 안건, 참여 인원을 확인해 주세요.')
   }
 
-  const created = await insertRoom(auth.userId, groupName, topic, memberLimit, kingPersonality)
+  const created = await insertRoom(auth.userId, groupName, topic, memberLimit, kingPersonality, verdictLanguage)
   return c.json(
     {
       ...(await roomResponse(created.room, auth.userId)),
@@ -563,6 +575,10 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
     return c.json({ room: { ...snapshot.room, verdictRunning: !snapshot.room.verdict } },
       snapshot.room.verdict ? 200 : 202)
   }
+  if (typeof admission === 'string' && admission.startsWith('busy:')) {
+    c.header('Retry-After', admission.slice(5))
+    return jsonError(c, 429, 'VERDICT_BUSY', 'The verdict service is busy. Try again shortly.')
+  }
   if (admission === 'busy' || admission === 'budget') {
     const now = new Date()
     const nextDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
@@ -580,10 +596,10 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
     const { data: stored, error } = await admin.rpc('store_king_verdict_job', {
       ...args,
       payload: {
-        title: verdict.title,
-        summary: verdict.summary,
+        title: verdict.localized[room.verdict_language ?? 'en'].title,
+        summary: verdict.localized[room.verdict_language ?? 'en'].summary,
         fit_score: verdict.fitScore,
-        reasons: verdict.reasons,
+        reasons: verdict.localized[room.verdict_language ?? 'en'].reasons,
         localized_text: verdict.localized,
         insufficient: verdict.insufficient,
         model: verdictModel,
@@ -600,6 +616,12 @@ app.post(`${basePath}/rooms/:roomId/verdict`, async (c) => {
     if (!current || current.status === 'cancelled') return jsonError(c, 409, 'ROOM_CLOSED', 'This council is closed.')
     return c.json(await roomResponse(current, auth.userId))
   } catch (error) {
+    if (error instanceof ModelRateLimit) {
+      const cooldown = await admin.rpc('defer_king_verdicts', { p_seconds: error.retryAfter })
+      if (cooldown.error) console.error('Verdict cooldown failed', cooldown.error.message)
+      c.header('Retry-After', String(error.retryAfter))
+      return jsonError(c, 429, 'VERDICT_BUSY', 'The verdict service is busy. Try again shortly.')
+    }
     console.error('Verdict generation failed', error instanceof Error ? error.message : error)
     return jsonError(c, 502, 'VERDICT_FAILED', 'Could not generate the verdict. Please try again.')
   } finally {
