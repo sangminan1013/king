@@ -214,3 +214,37 @@ Start a new agenda as the host, then switch to the participant and choose
 keeps its sample data in memory and resets on reload. Its sample verdicts
 use no remote backend. To run the real multi-user flow, apply the migrations
 and deploy the Edge Function to a test Supabase project.
+
+### Run the real experiment locally
+
+Install Docker, the Supabase CLI, and the Flutter version listed above.
+From the repository root, start the local stack:
+
+```sh
+supabase start -x studio,realtime,storage-api,imgproxy,mailpit,logflare,vector,supavisor
+```
+
+The CLI uses `supabase/config.toml`, applies this branch's migrations to a
+local database, and enables anonymous login. Keep production credentials out of this setup.
+
+In a second terminal at the repository root, run
+`supabase functions serve server`. To test live AI verdicts, pass
+`--env-file .env.agendas.local` and put your `OPENROUTER_API_KEY` in that
+untracked file. The host can close an agenda and start another without an
+AI key.
+
+Run `supabase status` to find the local API URL and public anon or
+publishable key. Replace `LOCAL_PUBLIC_KEY` with that key, then run these
+commands from `flutter_app/`:
+
+```sh
+flutter pub get --enforce-lockfile
+flutter run -d chrome --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=LOCAL_PUBLIC_KEY
+```
+
+Open the Flutter development URL in a separate browser profile to sign
+in as a second guest. One browser tab alone shares the existing guest
+session with other tabs in the same profile. To check the HTTP flow directly,
+set `SUPABASE_ANON_KEY` to the same local public key and run
+`node scripts/test-king-agendas-local.mjs` from the repository root.
+The smoke test uses the host's cancellation path and makes no model calls.
