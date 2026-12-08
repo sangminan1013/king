@@ -112,11 +112,14 @@ class _RoomScreenState extends State<RoomScreen> with WidgetsBindingObserver {
     if (controller.isCancelled) {
       return RoyalScaffold(
         title: controller.groupName,
+        footer: controller.isOwner
+            ? null
+            : RoomAgendaActions(controller: controller),
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
             CancelledRoomNotice(topic: controller.topic),
-            RoomAgendaActions(controller: controller),
+            if (controller.isOwner) RoomAgendaActions(controller: controller),
           ],
         ),
       );

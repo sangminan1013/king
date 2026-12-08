@@ -112,11 +112,11 @@ class KingController extends ChangeNotifier {
 
   Future<RoomSnapshot> getCurrentAgenda(String id) => _api.getCurrentAgenda(id);
 
-  Future<bool> startNextAgenda(String topic) async {
+  Future<bool> startNextAgenda(String topic, {KingPersonality? king}) async {
     final id = roomId;
     if (id == null || !isOwner || roomStatus == "collecting") return false;
     return _runRoomAction((roomContext) async {
-      final snapshot = await _api.startNextAgenda(id, topic.trim());
+      final snapshot = await _api.startNextAgenda(id, topic.trim(), kingPersonality: king?.id);
       if (roomContext != _roomContext || roomId != id) return;
       verdictError = null;
       verdictRetryAfter = null;

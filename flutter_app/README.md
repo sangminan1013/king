@@ -199,8 +199,9 @@ a withheld ruling in the selected king's voice.
 
 This experiment keeps the invite code and participants when the host starts
 another agenda. The host can open it from a confirmed or cancelled agenda.
-Participants can use **Check for Next Agenda** or re-enter with the same
-code. Previous agendas stay in history. The next agenda uses the number of
+Participants viewing the previous result automatically follow the new agenda.
+They can also use **Check for Next Agenda** or re-enter with the same code.
+Previous agendas stay in history. The next agenda uses the number of
 participants carried forward, with a minimum of two.
 
 To try the interface with local sample data, run the dedicated entry point:
@@ -209,8 +210,8 @@ To try the interface with local sample data, run the dedicated entry point:
 flutter run -d chrome -t tool/agenda_preview.dart
 ```
 
-Start a new agenda as the host, then switch to the participant and choose
-**Check for Next Agenda**. Open history to compare both topics. The trial
+Start a new agenda as the host, then switch to the participant and wait
+for the new agenda to open. Open history to compare both topics. The trial
 keeps its sample data in memory and resets on reload. Its sample verdicts
 use no remote backend. To run the real multi-user flow, apply the migrations
 and deploy the Edge Function to a test Supabase project.
@@ -233,14 +234,18 @@ In a second terminal at the repository root, run
 untracked file. The host can close an agenda and start another without an
 AI key.
 
-Run `supabase status` to find the local API URL and public anon or
-publishable key. Replace `LOCAL_PUBLIC_KEY` with that key, then run these
-commands from `flutter_app/`:
+With Node.js 22+ installed, run this from the repository root:
 
 ```sh
-flutter pub get --enforce-lockfile
-flutter run -d chrome --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=LOCAL_PUBLIC_KEY
+node scripts/run-king-agendas-local.mjs
 ```
+
+The launcher reads the local URL and public key from `supabase status`,
+checks that the Edge Function and agenda migration are present, then opens
+the app in Chrome. A plain `flutter run` uses the app's default production
+Supabase project, which does not support the experimental agenda endpoints.
+If an older local database lacks the migration, run
+`supabase migration up --local` from the repository root.
 
 Open the Flutter development URL in a separate browser profile to sign
 in as a second guest. One browser tab alone shares the existing guest

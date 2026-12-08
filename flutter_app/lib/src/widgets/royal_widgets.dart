@@ -12,11 +12,13 @@ class RoyalScaffold extends StatelessWidget {
     required this.child,
     this.title,
     this.kicker,
+    this.footer,
     this.onBack,
     super.key,
   });
 
   final Widget child;
+  final Widget? footer;
   final String? title;
   final String? kicker;
   final VoidCallback? onBack;
@@ -53,6 +55,16 @@ class RoyalScaffold extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (footer case final action?)
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                        child: SizedBox(width: double.infinity, child: action),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

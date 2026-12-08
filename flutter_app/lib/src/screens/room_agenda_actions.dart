@@ -1,15 +1,24 @@
+import "dart:async";
+
 import "package:flutter/material.dart";
 
 import "../../l10n/strings.dart";
 import "../controller/king_controller.dart";
+import "../services/king_api_service.dart";
 import "../widgets/royal_widgets.dart";
+import "create_room_screen.dart";
 import "room_screen.dart";
 import "summary_screen.dart";
 
 class RoomAgendaActions extends StatefulWidget {
-  const RoomAgendaActions({required this.controller, super.key});
+  const RoomAgendaActions({
+    required this.controller,
+    this.followLatest = true,
+    super.key,
+  });
 
   final KingController controller;
+  final bool followLatest;
 
   @override
   State<RoomAgendaActions> createState() => _RoomAgendaActionsState();
@@ -17,55 +26,83 @@ class RoomAgendaActions extends StatefulWidget {
 
 class _RoomAgendaActionsState extends State<RoomAgendaActions> {
   bool _busy = false;
+  Timer? _agendaPoll;
 
-  Future<void> _openOrStart({required bool start}) async {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.followLatest && !widget.controller.isOwner) {
+      _agendaPoll = Timer.periodic(const Duration(seconds: 6), (_) {
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          unawaited(_openOrStart(start: false, background: true));
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _agendaPoll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openOrStart({
+    required bool start,
+    bool background = false,
+  }) async {
     final controller = widget.controller;
     final currentId = controller.roomId;
-    if (currentId == null || _busy) return;
+    if (currentId == null || _busy || controller.isRoomBusy) return;
 
     setState(() => _busy = true);
     try {
       final latest = await controller.getCurrentAgenda(currentId);
-      if (!mounted || controller.roomId != currentId) return;
+      if (!mounted || controller.roomId != currentId ||
+          (background && ModalRoute.of(context)?.isCurrent != true)) return;
       if (latest.id != currentId) {
         if (!await controller.openRoom(latest.id)) {
-          if (mounted) _showError();
+          if (mounted && !background) _showError();
           return;
         }
       } else if (start) {
-        final topic = await showDialog<String>(
-          context: context,
-          builder: (_) => const _NextAgendaDialog(),
+        final started = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => CreateRoomScreen(controller: controller, nextAgenda: true),
+          ),
         );
-        if (!mounted || topic == null || controller.roomId != currentId) return;
-        if (!await controller.startNextAgenda(topic)) {
-          if (mounted) _showError();
-          return;
-        }
+        if (!mounted || started != true) return;
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.strings.noNewAgenda)),
-        );
+        if (!background) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.strings.noNewAgenda)),
+          );
+        }
         return;
       }
 
-      if (!mounted) return;
+      if (!mounted || (background && ModalRoute.of(context)?.isCurrent != true)) {
+        return;
+      }
       Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
         builder: (_) => controller.isRecordSaved
             ? SummaryScreen(controller: controller)
             : RoomScreen(controller: controller),
       ));
+    } on KingApiException catch (error) {
+      if (mounted && !background) _showError(error.displayKey ?? error.message);
     } catch (_) {
-      if (mounted) _showError();
+      if (mounted && !background) _showError();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  void _showError() {
+  void _showError([String? displayKey]) {
     final l = context.strings;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(l.errorMessage(widget.controller.roomError ?? l.agendaLoadError)),
+      content: Text(l.errorMessage(
+        displayKey ?? widget.controller.roomError ?? l.agendaLoadError,
+      )),
     ));
   }
 
@@ -79,42 +116,6 @@ class _RoomAgendaActionsState extends State<RoomAgendaActions> {
       onPressed: _busy || widget.controller.isRoomBusy
           ? null
           : () => _openOrStart(start: host),
-    );
-  }
-}
-
-class _NextAgendaDialog extends StatefulWidget {
-  const _NextAgendaDialog();
-
-  @override
-  State<_NextAgendaDialog> createState() => _NextAgendaDialogState();
-}
-
-class _NextAgendaDialogState extends State<_NextAgendaDialog> {
-  String _topic = "";
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.strings;
-    return AlertDialog(
-      title: Text(l.startNextAgenda),
-      scrollable: true,
-      content: TextField(
-        autofocus: true,
-        maxLength: 120,
-        decoration: InputDecoration(labelText: l.topic),
-        onChanged: (value) => setState(() => _topic = value.trim()),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        FilledButton(
-          onPressed: _topic.isEmpty ? null : () => Navigator.of(context).pop(_topic),
-          child: Text(l.startNextAgenda),
-        ),
-      ],
     );
   }
 }

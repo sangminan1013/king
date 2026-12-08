@@ -129,6 +129,7 @@ class _Agenda {
 
   final int number;
   final String topic;
+  String kingPersonality = "wise";
   String status;
   AiVerdict? verdict;
   final submissions = <bool>{};
@@ -159,6 +160,7 @@ class _PreviewApi extends KingApiService {
         hasSubmitted: item.submissions.contains(host),
         opinions: const [],
         agendaNumber: item.number,
+        kingPersonality: item.kingPersonality,
         verdict: item.verdict,
       );
 
@@ -169,11 +171,12 @@ class _PreviewApi extends KingApiService {
   Future<RoomSnapshot> getCurrentAgenda(String roomId) async => _snapshot(agendas.last);
 
   @override
-  Future<RoomSnapshot> startNextAgenda(String roomId, String topic) async {
+  Future<RoomSnapshot> startNextAgenda(String roomId, String topic, {String? kingPersonality}) async {
     if (!host || agendas.last.id != roomId || agendas.last.status == "collecting") {
       throw const KingApiException("server:AGENDA_NOT_AVAILABLE");
     }
-    final next = _Agenda(agendas.length + 1, topic);
+    final next = _Agenda(agendas.length + 1, topic)
+      ..kingPersonality = kingPersonality ?? agendas.last.kingPersonality;
     agendas.add(next);
     return _snapshot(next);
   }

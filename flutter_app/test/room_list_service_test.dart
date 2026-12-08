@@ -99,5 +99,31 @@ void main() {
     expect(rooms.single.isOwner, isTrue);
     expect(rooms.single.isFinalized, isTrue);
     expect(rooms.single.finalizedAt, DateTime.utc(2026, 11, 9));
+
+    final oldServer = KingApiService(
+      supabase: client,
+      httpClient: MockClient((_) async => http.Response('404 Not Found', 404)),
+    );
+    await expectLater(
+      oldServer.getCurrentAgenda('room-id'),
+      throwsA(isA<KingApiException>().having(
+        (error) => error.displayKey ?? error.message,
+        'error key',
+        'ui:agendaServerUnavailable',
+      )),
+    );
+    final currentServer = KingApiService(
+      supabase: client,
+      httpClient: MockClient((_) async =>
+          http.Response('{"error":{"code":"ROOM_NOT_FOUND"}}', 404)),
+    );
+    await expectLater(
+      currentServer.getCurrentAgenda('room-id'),
+      throwsA(isA<KingApiException>().having(
+        (error) => error.displayKey,
+        'displayKey',
+        'server:ROOM_NOT_FOUND',
+      )),
+    );
   });
 }

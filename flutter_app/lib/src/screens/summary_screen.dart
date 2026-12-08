@@ -8,9 +8,14 @@ import "../widgets/royal_widgets.dart";
 import "room_agenda_actions.dart";
 
 class SummaryScreen extends StatefulWidget {
-  const SummaryScreen({required this.controller, super.key});
+  const SummaryScreen({
+    required this.controller,
+    this.followLatest = true,
+    super.key,
+  });
 
   final KingController controller;
+  final bool followLatest;
 
   @override
   State<SummaryScreen> createState() => _SummaryScreenState();
@@ -43,6 +48,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
     return RoyalScaffold(
       title: l.decree,
       kicker: "${l.profile(controller.kingPersonality).name} · ${l.recorded}",
+      footer: controller.isOwner
+          ? null
+          : RoomAgendaActions(
+              controller: controller,
+              followLatest: widget.followLatest,
+            ),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(24, 45, 24, 40),
         children: [
@@ -115,7 +126,11 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
-          RoomAgendaActions(controller: controller),
+          if (controller.isOwner)
+            RoomAgendaActions(
+              controller: controller,
+              followLatest: widget.followLatest,
+            ),
           const SizedBox(height: 8),
           RoyalButton(
             label: l.home,

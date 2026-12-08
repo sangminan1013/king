@@ -142,11 +142,14 @@ class _WaitingScreenState extends State<WaitingScreen> with WidgetsBindingObserv
     if (controller.isCancelled) {
       return RoyalScaffold(
         title: l.deliberation,
+        footer: controller.isOwner
+            ? null
+            : RoomAgendaActions(controller: controller),
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
             CancelledRoomNotice(topic: controller.topic),
-            RoomAgendaActions(controller: controller),
+            if (controller.isOwner) RoomAgendaActions(controller: controller),
           ],
         ),
       );

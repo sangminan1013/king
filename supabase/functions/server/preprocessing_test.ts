@@ -24,3 +24,8 @@ for (const [name, mutate] of [
     if (!rejected) throw new Error('Invalid output accepted')
   })
 }
+
+Deno.test('a blank normalized topic is treated as insufficient information', () => {
+  const result = parsePreprocessing(JSON.stringify({ ...valid(), topic: '  ' }), 2)
+  if (result.topic !== '안건 정보 부족') throw new Error('Missing topic was not recognized')
+})

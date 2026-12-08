@@ -66,6 +66,11 @@ class _ResultScreenState extends State<ResultScreen> {
     final controller = widget.controller;
     return RoyalScaffold(
       title: l.verdict,
+      footer: !controller.isOwner &&
+              (controller.isCancelled ||
+                  (controller.isRecordSaved && controller.verdict != null))
+          ? RoomAgendaActions(controller: controller)
+          : null,
       child: controller.isCancelled
           ? CancelledRoomNotice(topic: controller.topic)
           : controller.verdict == null
@@ -216,7 +221,7 @@ class _VerdictContent extends StatelessWidget {
                   ));
                 },
         ),
-        if (controller.isRecordSaved) ...[
+        if (controller.isOwner && controller.isRecordSaved) ...[
           const SizedBox(height: 12),
           RoomAgendaActions(controller: controller),
         ],

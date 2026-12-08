@@ -161,8 +161,11 @@ class KingApiService {
   Future<RoomSnapshot> getCurrentAgenda(String roomId) =>
       _roomRequest("GET", "/rooms/$roomId/current-agenda");
 
-  Future<RoomSnapshot> startNextAgenda(String roomId, String topic) =>
-      _roomRequest("POST", "/rooms/$roomId/next-agenda", body: {"topic": topic});
+  Future<RoomSnapshot> startNextAgenda(String roomId, String topic, {String? kingPersonality}) =>
+      _roomRequest("POST", "/rooms/$roomId/next-agenda", body: {
+        "topic": topic,
+        if (kingPersonality != null) "kingPersonality": kingPersonality,
+      });
 
   Future<RoomSnapshot> submitOpinion(String roomId, String content) =>
       _roomRequest(
@@ -210,12 +213,25 @@ class KingApiService {
         generatingVerdict ? "ui:verdictRequestTimeout" : "ui:networkError",
       );
     });
-    final decoded = response.body.isEmpty
-        ? <String, dynamic>{}
-        : jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    final agendaRequest =
+        path.endsWith("/current-agenda") || path.endsWith("/next-agenda");
+    final succeeded = response.statusCode >= 200 && response.statusCode < 300;
+    Map<String, dynamic> decoded = {};
+    try {
+      if (response.bodyBytes.isNotEmpty) {
+        final payload = jsonDecode(utf8.decode(response.bodyBytes));
+        if (payload is Map<String, dynamic>) decoded = payload;
+      }
+    } on FormatException {
+      if (succeeded) throw const KingApiException("ui:invalidResponse");
+    }
 
-    if (response.statusCode < 200 || response.statusCode >= 300) {
+    if (!succeeded) {
       final error = decoded["error"];
+      if (agendaRequest && response.statusCode == 404 &&
+          (error is! Map<String, dynamic> || error["code"] == null)) {
+        throw const KingApiException("ui:agendaServerUnavailable");
+      }
       final message =
           error is Map<String, dynamic> ? error["message"]?.toString() : null;
       final code = error is Map<String, dynamic> ? error["code"] : null;

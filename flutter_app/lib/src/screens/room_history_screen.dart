@@ -74,7 +74,7 @@ class _RoomHistoryScreenState extends State<RoomHistoryScreen> {
     if (!mounted) return;
     if (success) {
       await open(controller.roomStatus == "finalized"
-          ? SummaryScreen(controller: controller)
+          ? SummaryScreen(controller: controller, followLatest: false)
           : RoomScreen(controller: controller));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

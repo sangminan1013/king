@@ -58,7 +58,7 @@ app.use(
 
 const jsonError = (
   c: any,
-  status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 502,
+  status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 500 | 502 | 503,
   code: string,
   message: string,
 ) => c.json({ error: { code, message } }, status)
@@ -258,6 +258,17 @@ const insertRoom = async (
   throw new Error('Could not allocate invite code')
 }
 
+const informationInsufficient = (king: KingPersonality) => {
+  const localized = insufficientVerdict(king)
+  return { ...localized.en, localized, insufficient: true, fitScore: 0,
+    createdAt: new Date().toISOString(), runId: null, selectedParticipant: null, selectedOpinion: null }
+}
+
+// Bare identifiers can be valid choices for a named topic. Only skip the
+// models when the topic and every opinion lack words.
+const hasWords = (text: string) =>
+  /[\p{L}]/u.test(text.normalize('NFKC').replace(/[\u1100-\u11ff]/gu, ''))
+
 const requestVerdict = async (
   apiKey: string,
   topic: string,
@@ -297,9 +308,7 @@ const requestVerdict = async (
 
   const createdAt = new Date().toISOString()
   if (decision.selectedParticipant === null) {
-    const localized = insufficientVerdict(kingPersonality)
-    return { ...localized.en, localized, insufficient: true, fitScore: 0, createdAt,
-      runId: null, selectedParticipant: null, selectedOpinion: null }
+    return informationInsufficient(kingPersonality)
   }
   const selected = structuredInput.opinions.find((opinion) => opinion.participant === decision.selectedParticipant)
   if (!selected) throw new Error('Selected opinion is missing')
@@ -369,6 +378,10 @@ Respond only with the specified JSON schema.
 }
 
 const createVerdict = async (topic: string, opinions: Array<{ id: string; content: string }>, roomId: string, kingPersonality: KingPersonality, deadline: AbortSignal) => {
+  if (![topic, ...opinions.map((opinion) => opinion.content)].some(hasWords)) {
+    return informationInsufficient(kingPersonality)
+  }
+
   const apiKey = Deno.env.get('OPENROUTER_API_KEY')
   if (!apiKey) throw new Error('OPENROUTER_API_KEY is not configured')
 
@@ -376,6 +389,16 @@ const createVerdict = async (topic: string, opinions: Array<{ id: string; conten
 }
 
 app.get(`${basePath}/health`, (c) => c.json({ status: 'ok', storage: 'postgres' }))
+
+app.get(`${basePath}/health/agendas`, async (c) => {
+  const { error } = await adminClient().from('rooms')
+    .select('agenda_number, root_room_id, series_code').limit(0)
+  if (error?.code === '42703' || error?.code === 'PGRST204') {
+    return jsonError(c, 503, 'AGENDA_SCHEMA_REQUIRED', 'Apply the room agendas migration.')
+  }
+  if (error) throw error
+  return c.json({ roomAgendas: true })
+})
 
 app.post(`${basePath}/rooms`, async (c) => {
   const auth = await requireUser(c)
@@ -491,8 +514,13 @@ app.post(`${basePath}/rooms/:roomId/next-agenda`, async (c) => {
   const body = await c.req.json().catch(() => ({}))
   const topic = cleanText(body.topic, 120)
   if (!topic) return jsonError(c, 422, 'ROOM_TOPIC_REQUIRED', 'Enter an agenda topic.')
+  const kingPersonality = body.kingPersonality
+  if (kingPersonality !== undefined && !isKingPersonality(kingPersonality)) {
+    return jsonError(c, 422, 'INVALID_KING', 'Select a valid king personality.')
+  }
   const { data: nextId, error } = await adminClient().rpc('start_king_next_agenda', {
     previous_id: roomId, actor_id: auth.userId, new_topic: topic,
+    ...(kingPersonality === undefined ? {} : { new_king: kingPersonality }),
   })
   if (error?.code === '42501') return jsonError(c, 403, 'OWNER_REQUIRED', 'Only the host can start the next agenda.')
   if (error?.code === 'P0001') return jsonError(c, 409, 'AGENDA_NOT_AVAILABLE', 'Finish or open the current agenda first.')
@@ -755,6 +783,12 @@ app.post(`${basePath}/rooms/:roomId/finalize`, async (c) => {
 })
 
 app.onError((error, c) => {
+  if (c.req.path.endsWith('/current-agenda') || c.req.path.endsWith('/next-agenda')) {
+    const code = (error as { code?: string }).code
+    if (code === '42703' || code === 'PGRST204' || code === 'PGRST202') {
+      return jsonError(c, 503, 'AGENDA_SCHEMA_REQUIRED', 'Apply the room agendas migration.')
+    }
+  }
   console.error('Unhandled server error', error.message)
   return jsonError(c, 500, 'SERVER_ERROR', '서버 요청을 처리하지 못했습니다.')
 })

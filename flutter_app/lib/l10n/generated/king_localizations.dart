@@ -1088,6 +1088,18 @@ abstract class KingLocalizations {
   /// **'The host has not started the next agenda yet.'**
   String get noNewAgenda;
 
+  /// No description provided for @agendaServerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The connected server does not support consecutive agendas. Connect to a server with the agenda update.'**
+  String get agendaServerUnavailable;
+
+  /// No description provided for @agendaSchemaRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'The connected database needs the consecutive agenda update.'**
+  String get agendaSchemaRequired;
+
   /// No description provided for @agendaLoadError.
   ///
   /// In en, this message translates to:

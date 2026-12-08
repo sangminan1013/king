@@ -87,6 +87,8 @@ extension CourtStrings on KingLocalizations {
         "server:ROOM_NOT_FOUND" => roomNotFound,
         "server:ROOM_CLOSED" => roomClosed,
         "server:AGENDA_NOT_AVAILABLE" => agendaNotAvailable,
+        "ui:agendaServerUnavailable" => agendaServerUnavailable,
+        "server:AGENDA_SCHEMA_REQUIRED" => agendaSchemaRequired,
         "server:ROOM_FULL" => roomFull,
         "server:VERDICT_EXISTS" => verdictExists,
         "server:INVALID_OPINION" => invalidOpinion,

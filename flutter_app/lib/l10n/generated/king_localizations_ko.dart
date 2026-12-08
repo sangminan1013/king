@@ -533,6 +533,13 @@ class KingLocalizationsKo extends KingLocalizations {
   String get noNewAgenda => '방장이 아직 다음 안건을 시작하지 않았습니다.';
 
   @override
+  String get agendaServerUnavailable =>
+      '연결된 서버에서 연속 안건을 지원하지 않습니다. 연속 안건용 서버에 연결해 주세요.';
+
+  @override
+  String get agendaSchemaRequired => '연결된 서버의 DB에 연속 안건 업데이트가 필요합니다.';
+
+  @override
   String get agendaLoadError => '현재 안건을 열지 못했습니다. 다시 시도해 주세요.';
 
   @override
